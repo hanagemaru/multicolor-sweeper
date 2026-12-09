@@ -10,7 +10,7 @@ try{
     try{
       const page=await context.newPage();
       const url=new URL('/',base);
-      url.search=new URLSearchParams({resultPreview:'1',lang,colors:String(colors)}).toString();
+      url.search=new URLSearchParams({resultPreview:'1',lang,colors:String(colors),review:colors===4?'1':'0'}).toString();
       await page.goto(url.href);
       const links=page.locator('.dynamic-ogp-link');
       await links.first().waitFor({state:'visible'});
