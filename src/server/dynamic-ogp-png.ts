@@ -1,13 +1,15 @@
 import { cardTime, type CardResult } from '../dynamic-ogp';
 import { COLORS, DIFFICULTIES, NEUTRAL_FLAG_HEX } from '../game/rules';
+import { BOMB_SPRITE, FLAG_SPRITE, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE } from '../game/board-sprites';
 
 // Indexed PNG, rasterized on a 600x315 logical grid at 2x. No Canvas, fonts,
 // external fetches, native dependencies, arbitrary uploads or WASM on the Worker.
 export const WIDTH = 1200;
 export const HEIGHT = 630;
+export const BOARD_LAYOUT = { left:312, top:22, step:30 } as const;
 const SCALE = 2;
 const PALETTE = ['#15182b','#b8c1f5','#eef1ff','#20243c','#303650','#c3c3c3',
-  ...COLORS.map(c => c.hex), NEUTRAL_FLAG_HEX];
+  ...COLORS.map(c => c.hex), NEUTRAL_FLAG_HEX, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE];
 const GLYPHS: Record<string, number[]> = {
   A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14],
   D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31], F:[31,16,16,30,16,16,16],
@@ -46,6 +48,19 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
       }
     }
   };
+  // Rasterize the exact source sprites used by the game SVG components.
+  const sprite=(rows:readonly string[],x:number,y:number,scale:number,palette:Record<string,number>)=>{
+    for(let r=0;r<rows.length;r++){
+      let col=0;
+      while(col<rows[r].length){
+        const slot=rows[r][col];
+        let width=1;
+        while(col+width<rows[r].length&&rows[r][col+width]===slot)width++;
+        if(slot!=='.')rect(x+col*scale,y+r*scale,width*scale,scale,palette[slot]);
+        col+=width;
+      }
+    }
+  };
   frame(8,8,584,299,1);
   text('MULTICOLOR SWEEPER',24,24,2,2);
   text(DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label + ' / '+result.colorCount+' COLORS',24,60,2,1);
@@ -55,7 +70,7 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
   text('CLEAR TIME',24,174,2,1);
   for(let i=0;i<result.colorCount;i++) rect(24+i*32,216,22,22,6+i);
   text('HANAGE.APP',24,276,2,1);
-  const left=325, top=30, step=28;
+  const {left,top,step}=BOARD_LAYOUT;
   frame(left-2,top-2,9*step+3,9*step+3,1);
   for(const row of result.board.cells) for(const cell of row) {
     const x=left+cell.col*step, y=top+cell.row*step;
@@ -63,22 +78,22 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
     rect(x,y,step-1,step-1,mine?4:3);
     if(!mine) {
       cell.adjacentCounts.forEach((n,color)=>{
-        if(n) text(String(n),x+(color%2?17:4),y+(color<2?3:16),1,6+color);
+        if(n) text(String(n),x+(color%2?17:2),y+(color<2?0:15),2,6+color);
       });
       continue;
     }
-    if(cell.flag!==null) {
-      rect(x+9,y+5,2,18,5);
-      const flag=cell.flag==='neutral'?10:6+cell.flag;
-      rect(x+11,y+5,11,5,flag);rect(x+11,y+10,7,2,flag);rect(x+11,y+12,4,2,flag);
-    }
-    if(cell.flag===null || cell.flag!==cell.mineColor) {
-      const size=cell.flag===null?10:5;
-      const bx=x+(cell.flag===null?9:19),by=y+(cell.flag===null?9:19);
-      const color=6+cell.mineColor!;
-      rect(bx,by,size,size,color);
-      rect(bx-2,by+Math.floor(size/2)-1,size+4,2,color);
-      rect(bx+Math.floor(size/2)-1,by-2,2,size+4,color);
+    const bombPalette={b:6+cell.mineColor!,h:11,f:12,s:13,S:14,W:15};
+    if(cell.flag===null) {
+      sprite(BOMB_SPRITE,x+6,y+1.5,1.5,bombPalette);
+    }else{
+      const flagPalette={p:5,c:cell.flag==='neutral'?10:6+cell.flag};
+      if(cell.flag===cell.mineColor){
+        sprite(FLAG_SPRITE,x+7,y+1.5,1.5,flagPalette);
+      }else{
+        // Same answer-review hierarchy as GameBoard: bomb centered, flag at upper right.
+        sprite(BOMB_SPRITE,x+9,y+6,1,bombPalette);
+        sprite(FLAG_SPRITE,x+22,y+1,0.5,flagPalette);
+      }
     }
   }
   return raw;
