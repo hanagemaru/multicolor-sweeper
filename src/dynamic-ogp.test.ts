@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateBoard } from './game/game-core';
 import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, xIntent } from './dynamic-ogp';
 import { handleDynamicOgp } from './server/dynamic-ogp';
-import { drawCard, renderCardPng, WIDTH, HEIGHT } from './server/dynamic-ogp-png';
+import { drawCard, renderCardPng, WIDTH, HEIGHT, BOARD_LAYOUT } from './server/dynamic-ogp-png';
 import type { ColorCount, MineCount } from './game/types';
 
 const makeResult=(colorCount:ColorCount=3,mineCount:MineCount=20)=>{
@@ -65,11 +65,13 @@ describe('PNG and preview-only HTTP',()=>{
     const mine=result.board.cells.flat().find(c=>c.mineColor!==null&&c.flag===null)!;
     const wrong=result.board.cells.flat().find(c=>c.mineColor!==null&&c.flag!==null&&c.flag!=='neutral'&&c.flag!==c.mineColor)!;
     const neutral=result.board.cells.flat().find(c=>c.flag==='neutral')!;
-    const sample=(cell:typeof mine,x:number,y:number)=>raw[(2*(30+cell.row*28+y))*(WIDTH+1)+1+2*(325+cell.col*28+x)];
-    expect(sample(mine,10,10)).toBe(6+mine.mineColor!);
-    expect(sample(wrong,12,6)).toBe(6+Number(wrong.flag));
-    expect(sample(wrong,20,20)).toBe(6+wrong.mineColor!);
-    expect(sample(neutral,12,6)).toBe(10);
+    const sample=(cell:typeof mine,x:number,y:number)=>raw[(2*(BOARD_LAYOUT.top+cell.row*BOARD_LAYOUT.step+y))*(WIDTH+1)+1+2*(BOARD_LAYOUT.left+cell.col*BOARD_LAYOUT.step+x)];
+    expect(sample(mine,14,21.5)).toBe(6+mine.mineColor!);
+    expect(sample(mine,9.5,2)).toBe(13); // original red flame sprite pixel
+    expect(sample(wrong,24,2)).toBe(6+Number(wrong.flag));
+    expect(sample(wrong,14,19)).toBe(6+wrong.mineColor!);
+    expect(sample(neutral,24,2)).toBe(10);
+    expect(sample(neutral,14,19)).toBe(6+neutral.mineColor!);
     const png=await renderCardPng(result);
     expect([...png.slice(0,8)]).toEqual([137,80,78,71,13,10,26,10]);
     const view=new DataView(png.buffer);
