@@ -1,5 +1,12 @@
 # Project Status
 
+## 2026-12-10: SNS共有・集客の現在地（記録同期）
+
+- 2026-10-23に結果画面の「結果をシェア」1ボタンを公開（[#53](https://github.com/hanagemaru/multicolor-sweeper/pull/53)）。PNG・簡潔な結果文・リンクを端末標準共有へ渡す。ハッシュタグ、挑戦文、X専用ボタンは現行仕様に含めない。
+- 11/25に共有先を正式URL https://hanage.app/games/multicolor-sweeper/play/ へ変更（[#57](https://github.com/hanagemaru/multicolor-sweeper/pull/57)）。共有UTM維持、画像内URLはhanage.app。デプロイ修正#58/#59後に本番反映を確認。12/4に固定OGP画像1200×630とタグを本番反映（[#60](https://github.com/hanagemaru/multicolor-sweeper/pull/60)）。
+- 計測は新旧URLで稼働済み（訪問・初回開封、site_variantで区別）。11/24時点で訪問173/初回開封93、X流入54は旧URL。最新値・変更後の共有動作/共有経由流入・XのOGP表示は未確認。翌日/翌週の再訪は未計測。
+- 画像なしX専用投稿は未決。AdSenseは11/24に3回目否認。ハブの[最新状況](https://github.com/hanagemaru/hanage-hub/blob/main/docs/PROJECT_STATUS.md)を参照。下方の旧計画の「計測未実装」「本番未反映」は当時の履歴。
+
 ## 2026-11-15: 新URLのiPhone Safari実機確認済み（最新）
 
 - ユーザーが https://hanage.app/games/multicolor-sweeper/ からの「遊ぶ」別タブ起動、新しいゲームのプレイ、ランキング表示が問題ないと報告。
