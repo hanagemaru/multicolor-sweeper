@@ -1,3 +1,4 @@
+import { FLAG_SPRITE, FLAG_WIDTH, FLAG_HEIGHT, FLAG_POLE } from "../game/board-sprites";
 import { useEffect, useRef, type CSSProperties } from "react";
 import {
   EFFECT_TIMING,
@@ -77,30 +78,6 @@ function cellLabel(cell: Cell, review: boolean, language: Language): string {
     ? `${at} ${cellStateLabel(language, "unrevealed")}`
     : `${at} ${flagLabel(language, cell.flag)}`;
 }
-
-const FLAG_SPRITE = [
-  "pccc......",
-  "pcccccc...",
-  "pccccccccc",
-  "pccccccccc",
-  "pcccccccc.",
-  "pcccccc...",
-  "pccccc....",
-  "pccc......",
-  "pcc.......",
-  "pp........",
-  "pp........",
-  "pp........",
-  "pp........",
-  "pp........",
-  "pp........",
-  "pp........",
-  "pp........"
-];
-
-const FLAG_WIDTH = 10;
-const FLAG_HEIGHT = 17;
-const FLAG_POLE = "#c3c3c3";
 
 function Flag({ flag, language }: { flag: FlagColor; language: Language }): React.JSX.Element {
   return (
