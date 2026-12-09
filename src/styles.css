@@ -1289,3 +1289,15 @@ legend {
 }
 .legacy-new-site-notice p { margin: 2px 0 5px; }
 .legacy-new-site-notice a { color: #f5d781; }
+
+/* Dynamic OGP preview: match the existing secondary button without changing layout elsewhere. */
+.dynamic-ogp-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  min-height: var(--control-h-md);
+}
+.dynamic-ogp-link:focus-visible { outline: 3px solid #fff2a8; outline-offset: 2px; }
