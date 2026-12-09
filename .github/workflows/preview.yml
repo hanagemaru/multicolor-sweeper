@@ -15,7 +15,7 @@ jobs:
   upload:
     # Cloudflareのsecretをforkへ渡さない。
     if: github.event.pull_request.head.repo.full_name == github.repository && vars.CLOUDFLARE_DEPLOY == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
