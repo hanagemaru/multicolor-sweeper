@@ -123,3 +123,18 @@ jobs:
         run: node scripts/verify-dynamic-ogp-preview.mjs
         env:
           PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
+
+      - name: Install browser for dynamic OGP preview checks
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install chromium --with-deps
+      - name: Verify mobile result buttons and actual card preview
+        run: node scripts/verify-dynamic-ogp-browser.mjs
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dynamic-ogp-preview-screenshots
+          path: dynamic-ogp-*.png
+          if-no-files-found: ignore
