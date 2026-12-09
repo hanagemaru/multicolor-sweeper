@@ -1,3 +1,5 @@
+import { handleDynamicOgp } from './dynamic-ogp';
+import { SHARE_PATH } from '../dynamic-ogp';
 import { receiveGameplay } from './gameplay-analytics';
 import { isMineCount } from "../game/rules";
 import type { ColorCount, MineCount } from "../game/types";
@@ -31,6 +33,7 @@ interface D1Database {
 
 interface Env {
   GAMEPLAY_ANALYTICS_MODE?: string;
+  DYNAMIC_OGP_MODE?: string;
   DB: D1Database;
 }
 
@@ -387,6 +390,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   if (url.pathname.startsWith(prefix + "/api/")) {
     url.pathname = url.pathname.slice(prefix.length);
   }
+  if (url.pathname.startsWith(SHARE_PATH)) return handleDynamicOgp(request, url.pathname, env.DYNAMIC_OGP_MODE);
   if (!url.pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
   if (request.method === "POST" && url.pathname === "/api/gameplay-events") return receiveGameplay(request, env.DB, env.GAMEPLAY_ANALYTICS_MODE);
   if (request.method === "GET" && url.pathname === "/api/health") return json({ ok: true });
