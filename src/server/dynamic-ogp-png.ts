@@ -1,6 +1,6 @@
 import { cardTime, type CardResult } from '../dynamic-ogp';
 import { COLORS, DIFFICULTIES, NEUTRAL_FLAG_HEX } from '../game/rules';
-import { BOMB_SPRITE, FLAG_SPRITE, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE } from '../game/board-sprites';
+import { BOMB_SPRITE, FLAG_SPRITE, FLAG_POLE, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE } from '../game/board-sprites';
 
 // Indexed PNG, rasterized on a 600x315 logical grid at 2x. No Canvas, fonts,
 // external fetches, native dependencies, arbitrary uploads or WASM on the Worker.
@@ -8,7 +8,7 @@ export const WIDTH = 1200;
 export const HEIGHT = 630;
 export const BOARD_LAYOUT = { left:312, top:22, step:30 } as const;
 const SCALE = 2;
-const PALETTE = ['#15182b','#b8c1f5','#eef1ff','#20243c','#303650','#c3c3c3',
+const PALETTE = ['#15182b','#b8c1f5','#eef1ff','#20243c','#303650',FLAG_POLE,
   ...COLORS.map(c => c.hex), NEUTRAL_FLAG_HEX, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE];
 const GLYPHS: Record<string, number[]> = {
   A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14],
