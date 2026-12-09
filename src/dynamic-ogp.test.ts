@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { generateBoard } from './game/game-core';
+import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, xIntent } from './dynamic-ogp';
+import { handleDynamicOgp } from './server/dynamic-ogp';
+import { drawCard, renderCardPng, WIDTH, HEIGHT } from './server/dynamic-ogp-png';
+import type { ColorCount, MineCount } from './game/types';
+
+const makeResult=(colorCount:ColorCount=3,mineCount:MineCount=20)=>{
+  const board=generateBoard({seed:'share-preview',mineCount,colorCount,firstRow:4,firstCol:4});
+  let i=0;
+  for(const cell of board.cells.flat()){
+    if(cell.mineColor===null)cell.state='revealed';
+    else {
+      cell.flag=i===0?null:i===1?'neutral':i===2?(cell.mineColor===0?1:0):cell.mineColor;
+      i++;
+    }
+  }
+  return {board,colorCount,mineCount,timeMs:83450};
+};
+
+describe('bounded dynamic OGP payload',()=>{
+  for(const colors of [3,4] as const)for(const mines of [15,20,25] as const){
+    it('round trips exact board '+colors+'/'+mines,()=>{
+      const input=makeResult(colors,mines);
+      const token=encodeCard(input)!;
+      expect(token.length).toBeLessThan(130);
+      const output=decodeCard(token)!;
+      expect(output.board.cells).toEqual(input.board.cells);
+      expect(output.centiseconds).toBe(8345);
+      expect(cardTime(output.centiseconds)).toBe('1:23.45');
+    });
+  }
+  it('rejects invalid dimensions, colors, times, unfinished board and extra data',()=>{
+    const input=makeResult();
+    const token=encodeCard(input)!;
+    expect(decodeCard(token+'x')).toBeNull();
+    expect(decodeCard(token.replace(/^20-/,'25-'))).toBeNull();
+    expect(decodeCard(token.replace('-8345-','-9999999-'))).toBeNull();
+    expect(decodeCard(token.replace('-8345-','-0001-'))).toBeNull();
+    expect(decodeCard(token.replace(/.$/,'!'))).toBeNull();
+    expect(decodeCard('20-3-8345-'+btoa(String.fromCharCode(...new Uint8Array(81))))).toBeNull();
+    expect(encodeCard({...input,timeMs:Infinity})).toBeNull();
+    expect(encodeCard({...input,timeMs:-1})).toBeNull();
+    const safe=input.board.cells.flat().find(c=>c.mineColor===null)!;
+    safe.state='hidden';
+    expect(encodeCard(input)).toBeNull();
+  });
+  it('makes a URL on the same preview origin and correct base, with no user identity',()=>{
+    const token=encodeCard(makeResult())!;
+    const origin='https://preview.example';
+    const page=shareCardUrl(origin,HUB_PLAY,token,'ja');
+    expect(page).toBe(origin+HUB_PLAY+'api/share/v1/'+token+'/ja');
+    const intent=new URL(xIntent('Multicolor Sweeper｜NORMAL・3色\nクリアタイム 1:23.45',page));
+    expect(intent.hostname).toBe('twitter.com');
+    expect(intent.searchParams.get('url')).toBe(page);
+    expect(intent.searchParams.get('text')).toContain('1:23.45');
+  });
+});
+
+describe('PNG and preview-only HTTP',()=>{
+  it('draws real flag colors, mines and clue cells, and creates decodable 1200x630 indexed PNG',async()=>{
+    const result=decodeCard(encodeCard(makeResult(4,25))!)!;
+    const raw=drawCard(result);
+    expect(raw.length).toBe((WIDTH+1)*HEIGHT);
+    const mine=result.board.cells.flat().find(c=>c.mineColor!==null&&c.flag===null)!;
+    const wrong=result.board.cells.flat().find(c=>c.mineColor!==null&&c.flag!==null&&c.flag!=='neutral'&&c.flag!==c.mineColor)!;
+    const neutral=result.board.cells.flat().find(c=>c.flag==='neutral')!;
+    const sample=(cell:typeof mine,x:number,y:number)=>raw[(2*(30+cell.row*28+y))*(WIDTH+1)+1+2*(325+cell.col*28+x)];
+    expect(sample(mine,10,10)).toBe(6+mine.mineColor!);
+    expect(sample(wrong,12,6)).toBe(6+Number(wrong.flag));
+    expect(sample(wrong,20,20)).toBe(6+wrong.mineColor!);
+    expect(sample(neutral,12,6)).toBe(10);
+    const png=await renderCardPng(result);
+    expect([...png.slice(0,8)]).toEqual([137,80,78,71,13,10,26,10]);
+    const view=new DataView(png.buffer);
+    expect(view.getUint32(16)).toBe(1200);
+    expect(view.getUint32(20)).toBe(630);
+    expect(png.length).toBeLessThan(100000);
+    let cursor=8;
+    let compressed:Uint8Array<ArrayBuffer>|undefined;
+    while(cursor<png.length){
+      const len=view.getUint32(cursor);
+      if(new TextDecoder().decode(png.slice(cursor+4,cursor+8))==='IDAT')compressed=png.slice(cursor+8,cursor+8+len);
+      cursor+=len+12;
+    }
+    expect(cursor).toBe(png.length);
+    const decoded=new Uint8Array(await new Response(new Response(compressed!).body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    expect(decoded).toEqual(raw);
+  });
+  it('serves public crawler-readable HTML and PNG without writes; blocks production and invalid input',async()=>{
+    const token=encodeCard(makeResult())!;
+    const path='/api/share/v1/'+token+'/ja';
+    const url='https://preview.example'+path;
+    const req=new Request(url,{headers:{'User-Agent':'Twitterbot/1.0'}});
+    expect((await handleDynamicOgp(req,path,undefined)).status).toBe(404);
+    expect((await handleDynamicOgp(req,path,'production')).status).toBe(404);
+    const response=await handleDynamicOgp(req,path,'preview');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    const html=await response.text();
+    expect(html).toContain('summary_large_image');
+    expect(html).toContain(url+'.png');
+    expect(html).toContain('1:23.45');
+    expect(html).toContain('utm_source=share&amp;utm_medium=share');
+    expect(html).toContain('ランキング認証済みではありません');
+    expect(html).not.toContain('<script');
+    const image=await handleDynamicOgp(new Request(url+'.png'),path+'.png','preview');
+    expect(image.headers.get('content-type')).toBe('image/png');
+    expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+    expect((await handleDynamicOgp(new Request(url,{method:'POST'}),path,'preview')).status).toBe(405);
+    expect((await handleDynamicOgp(req,'/api/share/v1/invalid/ja','preview')).status).toBe(404);
+    expect((await handleDynamicOgp(new Request(url+'.png',{method:'HEAD'}),path+'.png','preview')).status).toBe(200);
+  });
+});
