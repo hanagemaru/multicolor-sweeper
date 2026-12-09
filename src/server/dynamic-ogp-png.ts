@@ -1,0 +1,117 @@
+import { cardTime, type CardResult } from '../dynamic-ogp';
+import { COLORS, DIFFICULTIES, NEUTRAL_FLAG_HEX } from '../game/rules';
+
+// Indexed PNG, rasterized on a 600x315 logical grid at 2x. No Canvas, fonts,
+// external fetches, native dependencies, arbitrary uploads or WASM on the Worker.
+export const WIDTH = 1200;
+export const HEIGHT = 630;
+const SCALE = 2;
+const PALETTE = ['#15182b','#b8c1f5','#eef1ff','#20243c','#303650','#c3c3c3',
+  ...COLORS.map(c => c.hex), NEUTRAL_FLAG_HEX];
+const GLYPHS: Record<string, number[]> = {
+  A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14],
+  D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31], F:[31,16,16,30,16,16,16],
+  G:[14,17,16,23,17,17,15], H:[17,17,17,31,17,17,17], I:[14,4,4,4,4,4,14],
+  J:[7,2,2,2,18,18,12], K:[17,18,20,24,20,18,17], L:[16,16,16,16,16,16,31],
+  M:[17,27,21,21,17,17,17], N:[17,25,21,19,17,17,17], O:[14,17,17,17,17,17,14],
+  P:[30,17,17,30,16,16,16], Q:[14,17,17,17,21,18,13], R:[30,17,17,30,20,18,17],
+  S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4], U:[17,17,17,17,17,17,14],
+  V:[17,17,17,17,17,10,4], W:[17,17,17,21,21,21,10], X:[17,17,10,4,10,17,17],
+  Y:[17,17,10,4,4,4,4], Z:[31,1,2,4,8,16,31],
+  '0':[14,17,19,21,25,17,14], '1':[4,12,4,4,4,4,14], '2':[14,17,1,2,4,8,31],
+  '3':[30,1,1,14,1,1,30], '4':[2,6,10,18,31,2,2], '5':[31,16,16,30,1,1,30],
+  '6':[14,16,16,30,17,17,14], '7':[31,1,2,4,8,8,8], '8':[14,17,17,14,17,17,14],
+  '9':[14,17,17,15,1,1,14], ':':[0,4,4,0,4,4,0], '.':[0,0,0,0,0,4,4],
+  '/':[1,2,2,4,8,8,16], ' ':[0,0,0,0,0,0,0], '-':[0,0,0,31,0,0,0]
+};
+
+export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
+  // PNG row filter byte is always 0; pixel bytes are palette indices.
+  const stride = WIDTH + 1;
+  const raw = new Uint8Array(stride * HEIGHT);
+  const rect = (x:number,y:number,w:number,h:number,color:number) => {
+    for (let row = y*SCALE; row < (y+h)*SCALE; row++) {
+      raw.fill(color, row*stride+1+x*SCALE, row*stride+1+(x+w)*SCALE);
+    }
+  };
+  const frame = (x:number,y:number,w:number,h:number,color:number) => {
+    rect(x,y,w,1,color); rect(x,y+h-1,w,1,color); rect(x,y,1,h,color); rect(x+w-1,y,1,h,color);
+  };
+  const text = (value:string,x:number,y:number,size:number,color:number) => {
+    for (const [i,char] of [...value.toUpperCase()].entries()) {
+      const glyph = GLYPHS[char];
+      if (!glyph) continue;
+      for (let r=0;r<7;r++) for (let c=0;c<5;c++) {
+        if (glyph[r] & (16>>c)) rect(x+(i*6+c)*size,y+r*size,size,size,color);
+      }
+    }
+  };
+  frame(8,8,584,299,1);
+  text('MULTICOLOR SWEEPER',24,24,2,2);
+  text(DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label + ' / '+result.colorCount+' COLORS',24,60,2,1);
+  text(result.mineCount+' BOMBS',24,84,2,1);
+  const time = cardTime(result.centiseconds);
+  text(time,24,120,Math.min(6,Math.floor(270/(time.length*6))),2);
+  text('CLEAR TIME',24,174,2,1);
+  for(let i=0;i<result.colorCount;i++) rect(24+i*32,216,22,22,6+i);
+  text('HANAGE.APP',24,276,2,1);
+  const left=325, top=30, step=28;
+  frame(left-2,top-2,9*step+3,9*step+3,1);
+  for(const row of result.board.cells) for(const cell of row) {
+    const x=left+cell.col*step, y=top+cell.row*step;
+    const mine=cell.mineColor!==null;
+    rect(x,y,step-1,step-1,mine?4:3);
+    if(!mine) {
+      cell.adjacentCounts.forEach((n,color)=>{
+        if(n) text(String(n),x+(color%2?17:4),y+(color<2?3:16),1,6+color);
+      });
+      continue;
+    }
+    if(cell.flag!==null) {
+      rect(x+9,y+5,2,18,5);
+      const flag=cell.flag==='neutral'?10:6+cell.flag;
+      rect(x+11,y+5,11,5,flag);rect(x+11,y+10,7,2,flag);rect(x+11,y+12,4,2,flag);
+    }
+    if(cell.flag===null || cell.flag!==cell.mineColor) {
+      const size=cell.flag===null?10:5;
+      const bx=x+(cell.flag===null?9:19),by=y+(cell.flag===null?9:19);
+      const color=6+cell.mineColor!;
+      rect(bx,by,size,size,color);
+      rect(bx-2,by+Math.floor(size/2)-1,size+4,2,color);
+      rect(bx+Math.floor(size/2)-1,by-2,2,size+4,color);
+    }
+  }
+  return raw;
+}
+
+const CRC_TABLE = Uint32Array.from({length:256},(_,i)=>{
+  let n=i;
+  for(let bit=0;bit<8;bit++) n=(n&1)?0xedb88320^(n>>>1):n>>>1;
+  return n>>>0;
+});
+function chunk(type:string,data:Uint8Array):Uint8Array<ArrayBuffer>{
+  const out=new Uint8Array(data.length+12);
+  const view=new DataView(out.buffer);
+  view.setUint32(0,data.length);
+  out.set(new TextEncoder().encode(type),4);
+  out.set(data,8);
+  let crc=0xffffffff;
+  for(let i=4;i<out.length-4;i++) crc=CRC_TABLE[(crc^out[i])&255]^(crc>>>8);
+  view.setUint32(out.length-4,(crc^0xffffffff)>>>0);
+  return out;
+}
+export async function renderCardPng(result:CardResult):Promise<Uint8Array<ArrayBuffer>>{
+  const raw=drawCard(result);
+  const compressed= new Uint8Array(await new Response(
+    new Response(raw).body!.pipeThrough(new CompressionStream('deflate'))
+  ).arrayBuffer());
+  const ihdr=new Uint8Array(13);
+  const view=new DataView(ihdr.buffer);
+  view.setUint32(0,WIDTH);view.setUint32(4,HEIGHT);
+  ihdr[8]=8;ihdr[9]=3; // 8-bit indexed color
+  const palette=Uint8Array.from(PALETTE.flatMap(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))));
+  const parts=[Uint8Array.of(137,80,78,71,13,10,26,10),chunk('IHDR',ihdr),chunk('PLTE',palette),chunk('IDAT',compressed),chunk('IEND',new Uint8Array())];
+  const png=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));
+  let offset=0;for(const part of parts){png.set(part,offset);offset+=part.length;}
+  return png;
+}
