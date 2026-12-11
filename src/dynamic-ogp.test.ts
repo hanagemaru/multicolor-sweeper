@@ -3,6 +3,7 @@ import { generateBoard } from './game/game-core';
 import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, xIntent } from './dynamic-ogp';
 import { handleDynamicOgp } from './server/dynamic-ogp';
 import { drawCard, renderCardPng, WIDTH, HEIGHT, BOARD_LAYOUT } from './server/dynamic-ogp-png';
+import { VT323_ATLAS } from './server/dynamic-ogp-font.generated';
 import type { ColorCount, MineCount } from './game/types';
 
 const makeResult=(colorCount:ColorCount=3,mineCount:MineCount=20)=>{
@@ -58,6 +59,21 @@ describe('bounded dynamic OGP payload',()=>{
 });
 
 describe('PNG and preview-only HTTP',()=>{
+  it('uses the game VT323 raster for the time and keeps outer margins frameless',()=>{
+    const result=decodeCard(encodeCard(makeResult())!)!;
+    const raw=drawCard(result);
+    const pixel=(x:number,y:number)=>raw[y*(WIDTH+1)+1+x];
+    for(let y=0;y<HEIGHT;y++)for(const x of [16,17,1182,1183])expect(pixel(x,y)).toBe(0);
+    for(const y of [16,17,612,613])for(let x=0;x<WIDTH;x++)expect(pixel(x,y)).toBe(0);
+    for(const [x,y,w,h] of VT323_ATLAS[180].glyphs['1']){
+      expect(pixel(48+x,226+y)).toBe(2);
+      expect(pixel(48+x+w-1,226+y+h-1)).toBe(2);
+    }
+    // Longest supported timer must still be drawn, without touching the board.
+    const max=decodeCard(encodeCard({...makeResult(),timeMs:86_399_990})!)!;
+    const image=drawCard(max);
+    expect(image.length).toBe((WIDTH+1)*HEIGHT);
+  });
   it('draws real flag colors, mines and clue cells, and creates decodable 1200x630 indexed PNG',async()=>{
     const result=decodeCard(encodeCard(makeResult(4,25))!)!;
     const raw=drawCard(result);
