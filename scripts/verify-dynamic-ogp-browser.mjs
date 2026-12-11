@@ -15,6 +15,22 @@ try{
       const links=page.locator('.dynamic-ogp-link');
       await links.first().waitFor({state:'visible'});
       assert.equal(await links.count(),1);
+      if (lang === 'en') {
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await links.innerText(),'POST ON X');
+        const spacing = await links.locator('.button-latin-run').evaluate(el => {
+          const node = el.firstChild;
+          const rect = (i) => {
+            const range = document.createRange();
+            range.setStart(node,i);
+            range.setEnd(node,i+1);
+            return range.getBoundingClientRect();
+          };
+          return [rect(4).width,rect(7).width,rect(5).left-rect(3).right,rect(8).left-rect(6).right];
+        });
+        assert.ok(spacing.every(n=>n>=2),'POST ON X word spaces must have visible width: '+spacing);
+        console.log('POST ON X visible word spacing (px):',spacing);
+      }
       const intent=new URL(await links.first().getAttribute('href'));
       assert.equal(intent.hostname,'twitter.com');
       assert.ok(intent.searchParams.get('text').includes('1:23.45'));
