@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateBoard } from './game/game-core';
-import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, xIntent } from './dynamic-ogp';
+import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, productionShareCardUrl, xIntent } from './dynamic-ogp';
 import { handleDynamicOgp } from './server/dynamic-ogp';
 import { drawCard, renderCardPng, WIDTH, HEIGHT, BOARD_LAYOUT } from './server/dynamic-ogp-png';
 import { VT323_ATLAS } from './server/dynamic-ogp-font.generated';
@@ -51,6 +51,7 @@ describe('bounded dynamic OGP payload',()=>{
     const origin='https://preview.example';
     const page=shareCardUrl(origin,HUB_PLAY,token,'ja');
     expect(page).toBe(origin+HUB_PLAY+'api/share/v1/'+token+'/ja');
+    expect(productionShareCardUrl(token,'ja')).toBe('https://hanage.app'+HUB_PLAY+'api/share/v1/'+token+'/ja');
     const intent=new URL(xIntent('Multicolor Sweeper｜NORMAL・3色\nクリアタイム 1:23.45',page));
     expect(intent.hostname).toBe('twitter.com');
     expect(intent.searchParams.get('url')).toBe(page);
@@ -58,7 +59,7 @@ describe('bounded dynamic OGP payload',()=>{
   });
 });
 
-describe('PNG and preview-only HTTP',()=>{
+describe('PNG and public HTTP',()=>{
   it('uses the game VT323 raster for the time and keeps outer margins frameless',()=>{
     const result=decodeCard(encodeCard(makeResult())!)!;
     const raw=drawCard(result);
@@ -105,13 +106,23 @@ describe('PNG and preview-only HTTP',()=>{
     const decoded=new Uint8Array(await new Response(new Response(compressed!).body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     expect(decoded).toEqual(raw);
   });
-  it('serves public crawler-readable HTML and PNG without writes; blocks production and invalid input',async()=>{
+  it('serves public crawler-readable HTML and PNG without writes; blocks disabled mode and invalid input',async()=>{
     const token=encodeCard(makeResult())!;
     const path='/api/share/v1/'+token+'/ja';
     const url='https://preview.example'+path;
     const req=new Request(url,{headers:{'User-Agent':'Twitterbot/1.0'}});
     expect((await handleDynamicOgp(req,path,undefined)).status).toBe(404);
-    expect((await handleDynamicOgp(req,path,'production')).status).toBe(404);
+    expect((await handleDynamicOgp(req,path,'off')).status).toBe(404);
+    const productionPage=productionShareCardUrl(token,'ja');
+    const productionReq=new Request(productionPage,{headers:{'User-Agent':'Twitterbot/1.0'}});
+    const production=await handleDynamicOgp(productionReq,path,'production');
+    expect(production.status).toBe(200);
+    const productionHtml=await production.text();
+    expect(productionHtml).toContain(productionPage+'.png');
+    expect(productionHtml).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=share&amp;utm_medium=share');
+    const legacy=await handleDynamicOgp(new Request('https://mcsweeper.hanage.app'+path),path,'production');
+    expect(legacy.status).toBe(200);
+    expect(await legacy.text()).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=share&amp;utm_medium=share');
     const response=await handleDynamicOgp(req,path,'preview');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
