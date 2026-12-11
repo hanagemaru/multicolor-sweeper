@@ -1300,4 +1300,5 @@ legend {
   box-sizing: border-box;
   min-height: var(--control-h-md);
 }
+.dynamic-ogp-label { white-space: nowrap; }
 .dynamic-ogp-link:focus-visible { outline: 3px solid #fff2a8; outline-offset: 2px; }
