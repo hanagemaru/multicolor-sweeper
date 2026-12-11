@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "ogp:font": "node scripts/generate-ogp-font.mjs",
+    "postinstall": "npm run ogp:font",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
