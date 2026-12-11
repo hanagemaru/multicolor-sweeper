@@ -11,9 +11,9 @@ const baseHeaders={
 };
 const notFound=()=>new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});
 
-/** Preview only. No DB, writes, uploads, user identities, or third-party requests. */
+/** Public result cards. No DB, writes, uploads, user identities, or third-party requests. */
 export async function handleDynamicOgp(request:Request, normalizedPath:string, mode:string|undefined):Promise<Response>{
-  if(mode!=='preview') return notFound();
+  if(mode!=='preview' && mode!=='production') return notFound();
   if(request.method!=='GET' && request.method!=='HEAD') return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
   const suffix=normalizedPath.slice(SHARE_PATH.length);
   const m=/^([A-Za-z0-9_-]{1,130})\/(ja|en)(\.png)?$/.exec(suffix);
@@ -31,7 +31,7 @@ export async function handleDynamicOgp(request:Request, normalizedPath:string, m
   const base=url.pathname.startsWith(HUB_PLAY)?HUB_PLAY:'/';
   const page=new URL(base.slice(0,-1)+SHARE_PATH+m[1]+'/'+language,url.origin);
   const image=page.toString()+'.png';
-  const play=new URL(base,url.origin);
+  const play=mode==='production' ? new URL(HUB_PLAY,'https://hanage.app') : new URL(base,url.origin);
   play.search=new URLSearchParams({lang:language,utm_source:'share',utm_medium:'share'}).toString();
   const difficulty=DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label;
   const ja=language==='ja';
