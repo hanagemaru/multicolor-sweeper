@@ -19,3 +19,12 @@ jobs:
       - run: npm test
       - run: npm run test:api
       - run: npm run build
+
+      - name: Verify hub production build and Worker configuration (no deploy)
+        env:
+          SWEEPER_BASE: /games/multicolor-sweeper/play/
+          VITE_GAMEPLAY_ANALYTICS_MODE: production
+        run: |
+          npm run build
+          node scripts/verify-hub-preview.mjs
+          npx --yes wrangler@4.148.0 deploy --dry-run --config wrangler.hub-production.jsonc --outdir /tmp/sweeper-hub-dry-run
