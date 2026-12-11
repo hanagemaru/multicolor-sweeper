@@ -1,8 +1,9 @@
 import { cardTime, type CardResult } from '../dynamic-ogp';
+import { VT323_ATLAS } from './dynamic-ogp-font.generated';
 import { COLORS, DIFFICULTIES, NEUTRAL_FLAG_HEX } from '../game/rules';
 import { BOMB_SPRITE, FLAG_SPRITE, FLAG_POLE, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE } from '../game/board-sprites';
 
-// Indexed PNG, rasterized on a 600x315 logical grid at 2x. No Canvas, fonts,
+// Indexed PNG, rasterized on a 600x315 logical grid at 2x. Pre-rendered VT323 atlas; no Canvas,
 // external fetches, native dependencies, arbitrary uploads or WASM on the Worker.
 export const WIDTH = 1200;
 export const HEIGHT = 630;
@@ -10,7 +11,8 @@ export const BOARD_LAYOUT = { left:312, top:22, step:30 } as const;
 const SCALE = 2;
 const PALETTE = ['#15182b','#b8c1f5','#eef1ff','#20243c','#303650',FLAG_POLE,
   ...COLORS.map(c => c.hex), NEUTRAL_FLAG_HEX, HIGHLIGHT, FUSE, FLAME, FLAME_MID, FLAME_CORE];
-const GLYPHS: Record<string, number[]> = {
+// Keep the high-contrast board digit shapes independent of the score typography.
+const BOARD_GLYPHS: Record<string, number[]> = {
   A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14],
   D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31], F:[31,16,16,30,16,16,16],
   G:[14,17,16,23,17,17,15], H:[17,17,17,31,17,17,17], I:[14,4,4,4,4,4,14],
@@ -41,11 +43,20 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
   };
   const text = (value:string,x:number,y:number,size:number,color:number) => {
     for (const [i,char] of [...value.toUpperCase()].entries()) {
-      const glyph = GLYPHS[char];
+      const glyph = BOARD_GLYPHS[char];
       if (!glyph) continue;
       for (let r=0;r<7;r++) for (let c=0;c<5;c++) {
         if (glyph[r] & (16>>c)) rect(x+(i*6+c)*size,y+r*size,size,size,color);
       }
+    }
+  };
+  // Actual game VT323: build-time rasterized rectangles at the final physical size.
+  const vtText = (value:string,x:number,y:number,size:number,color:number) => {
+    const atlas = VT323_ATLAS[size];
+    for (const [i,char] of [...value].entries()) {
+      const glyph = atlas.glyphs[char];
+      if (!glyph) throw new Error('Missing VT323 OGP glyph: '+char);
+      for (const [gx,gy,w,h] of glyph) rect(x+(i*atlas.advance+gx)/SCALE,y+gy/SCALE,w/SCALE,h/SCALE,color);
     }
   };
   // Rasterize the exact source sprites used by the game SVG components.
@@ -61,15 +72,14 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
       }
     }
   };
-  frame(8,8,584,299,1);
-  text('MULTICOLOR SWEEPER',24,24,2,2);
-  text(DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label + ' / '+result.colorCount+' COLORS',24,60,2,1);
-  text(result.mineCount+' BOMBS',24,84,2,1);
+  vtText('MULTICOLOR SWEEPER',24,24,72,2);
+  vtText(DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label + ' / '+result.colorCount+' COLORS',24,60,54,1);
+  vtText(result.mineCount+' BOMBS',24,84,54,1);
   const time = cardTime(result.centiseconds);
-  text(time,24,120,Math.min(6,Math.floor(270/(time.length*6))),2);
-  text('CLEAR TIME',24,174,2,1);
+  vtText(time,24,113,time.length<=7?180:time.length===8?160:time.length===9?148:134,2);
+  vtText('CLEAR TIME',24,184,54,1);
   for(let i=0;i<result.colorCount;i++) rect(24+i*32,216,22,22,6+i);
-  text('HANAGE.APP',24,276,2,1);
+  vtText('HANAGE.APP',24,266,54,1);
   const {left,top,step}=BOARD_LAYOUT;
   frame(left-2,top-2,9*step+3,9*step+3,1);
   for(const row of result.board.cells) for(const cell of row) {
