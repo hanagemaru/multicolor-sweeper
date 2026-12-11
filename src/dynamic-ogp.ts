@@ -74,6 +74,10 @@ export function shareCardUrl(origin: string, base: string, token: string, langua
   return new URL(path + SHARE_PATH + token + '/' + language, origin).toString();
 }
 
+export function productionShareCardUrl(token: string, language: 'ja' | 'en'): string {
+  return shareCardUrl('https://hanage.app', HUB_PLAY, token, language);
+}
+
 export function xIntent(text: string, url: string): string {
   return 'https://twitter.com/intent/tweet?' + new URLSearchParams({text, url}).toString();
 }
