@@ -15,7 +15,7 @@ jobs:
   upload:
     # Cloudflareのsecretをforkへ渡さない。
     if: github.event.pull_request.head.repo.full_name == github.repository && vars.CLOUDFLARE_DEPLOY == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,12 +26,14 @@ jobs:
       - run: npm run build
         env:
           VITE_RESULT_PREVIEW: "true"
+          VITE_DYNAMIC_OGP_PREVIEW: "true"
           VITE_GAMEPLAY_ANALYTICS_MODE: "preview"
       - name: Prepare preview D1 binding
         shell: bash
         run: |
           cp wrangler.jsonc wrangler.preview.jsonc
-          sed -i 's/"GAMEPLAY_ANALYTICS_MODE": "production"/"GAMEPLAY_ANALYTICS_MODE": "preview"/' wrangler.preview.jsonc
+          sed -i 's/"GAMEPLAY_ANALYTICS_MODE": "production", "DYNAMIC_OGP_MODE": "production"/"GAMEPLAY_ANALYTICS_MODE": "preview", "DYNAMIC_OGP_MODE": "preview"/' wrangler.preview.jsonc
+          grep -F '"DYNAMIC_OGP_MODE": "preview"' wrangler.preview.jsonc >/dev/null
           sed -i 's/"database_name": "multicolor-sweeper-ranking"/"database_name": "multicolor-sweeper-ranking-preview"/' wrangler.preview.jsonc
           sed -i 's/"database_id": "bae4d381-409e-44e2-b76f-953b397f2be1"/"database_id": "0d70c1ca-2fa3-4f1d-925a-a12f993f200a"/' wrangler.preview.jsonc
       - name: Apply preview D1 migrations
@@ -58,6 +60,9 @@ jobs:
             echo "[$preview_url/]($preview_url/)"
             echo
             echo "[$preview_url/?effects-lab=1]($preview_url/?effects-lab=1)"
+            echo
+            echo "[Result sharing preview]($preview_url/?resultPreview=1&lang=ja)"
+            echo "[Four-color result preview]($preview_url/?resultPreview=1&lang=en&colors=4)"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -113,3 +118,23 @@ jobs:
           PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify crawler-readable dynamic OGP (no production writes)
+        run: node scripts/verify-dynamic-ogp-preview.mjs
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
+
+      - name: Install browser for dynamic OGP preview checks
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install chromium --with-deps
+      - name: Verify mobile result buttons and actual card preview
+        run: node scripts/verify-dynamic-ogp-browser.mjs
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dynamic-ogp-preview-screenshots
+          path: dynamic-ogp-*.png
+          if-no-files-found: ignore

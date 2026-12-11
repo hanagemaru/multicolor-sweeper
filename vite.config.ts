@@ -85,7 +85,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,woff2,txt,png,svg}"]
+        globPatterns: ["**/*.{js,css,html,woff2,txt,png,svg}"],
+        navigateFallbackDenylist: [/^\/api\//, /^\/games\/multicolor-sweeper\/play\/api\//]
       }
     })
   ],

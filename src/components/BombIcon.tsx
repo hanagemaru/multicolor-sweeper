@@ -1,64 +1,20 @@
+import { BOMB_SPRITE, BOMB_WIDTH, BOMB_HEIGHT, bombPalette } from "../game/board-sprites";
 import { COLORS } from "../game/rules";
 import { spriteRects } from "./pixel-art";
 import type { MineColor } from "../game/types";
 import { bombLabel, wrongFlagLabel, type Language } from "../i18n";
-
-// 11x17のドット絵。1文字が1ドット。元絵(docs/art/bomb-v2.png)のピクセルをそのまま写している。
-//   . 透明 / b 本体 / h ハイライト / f 導火線 / s 炎(赤) / S 炎(橙) / W 炎(黄)
-// 元絵は4色ぶん並んでいるが、違うのは本体色だけで形も炎もハイライトも完全に同じ。
-// なので図案は1つだけ持ち、bをCOLORSの色に差し替えて4色を作る。
-// 色の定義はrules.tsが唯一の出処なので、旗と爆弾の色が食い違うことはない。
-const SPRITE = [
-  "..s........",
-  ".sSs.......",
-  "sSWff......",
-  ".sSs.f.....",
-  "..s..f.....",
-  "....bbb....",
-  "....bbb....",
-  "..bbbbbbb..",
-  ".bbbhbbbbb.",
-  "bbbhbbbbbbb",
-  "bbhbbbbbbbb",
-  "bhhbbbbbbbb",
-  "bbhbbbbbbbb",
-  "bbbbbbbbbbb",
-  "bbbbbbbbbbb",
-  ".bbbbbbbbb.",
-  "..bbbbbbb.."
-];
-
-const SPRITE_WIDTH = 11;
-const SPRITE_HEIGHT = 17;
-
-const HIGHLIGHT = "#ffffff";
-const FUSE = "#000000";
-const FLAME = "#ed1c24";
-const FLAME_MID = "#ff7f27";
-const FLAME_CORE = "#ffc90e";
-
-function paletteFor(hex: string): Record<string, string> {
-  return {
-    b: hex,
-    h: HIGHLIGHT,
-    f: FUSE,
-    s: FLAME,
-    S: FLAME_MID,
-    W: FLAME_CORE
-  };
-}
 
 export function BombIcon({ color, language }: { color: MineColor; language: Language }): React.JSX.Element {
   const hex = COLORS[color].hex;
   return (
     <svg
       className="bomb"
-      viewBox={`0 0 ${SPRITE_WIDTH} ${SPRITE_HEIGHT}`}
+      viewBox={`0 0 ${BOMB_WIDTH} ${BOMB_HEIGHT}`}
       shapeRendering="crispEdges"
       aria-label={bombLabel(language, color)}
       role="img"
     >
-      {spriteRects(SPRITE, paletteFor(hex))}
+      {spriteRects(BOMB_SPRITE, bombPalette(hex))}
     </svg>
   );
 }

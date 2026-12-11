@@ -1,5 +1,16 @@
 # Project Status
 
+## 2026-12-11: 動的OGPとX投稿の本番移行（PR #62）
+
+- 所有者が動的OGP・X専用ボタン・英語の単語間隔を承認し、本番実装とマージを許可。画像ファイル共有を廃止し、CLEAR結果の共有導線はXのみ。実際の結果データからVT323の1200×630 PNGをWorkerが生成。URLは新旧ゲームとも https://hanage.app/games/multicolor-sweeper/play/api/share/v1/… に統一し、通常プレイにUTM付きで誘導。ランキングやD1の仕様変更なし。
+- 旧Workerと新Workerの両方に本番設定を追加。Deployは新Workerを先に配信し、実HTTPのOGP取得成功後に旧Workerを配信する。プレビュー専用の固定結果は本番ビルドで無効。無効な結果の共有は固定ゲームURLにフォールバック。
+- 本番公開の成否は [PR #62](https://github.com/hanagemaru/multicolor-sweeper/pull/62) とマージ後のDeployを一次情報とする。Xでの実投稿表示・Workers CPU消費は未計測。下方のプレビュー専用・画像共有継続という記述は当時の履歴。
+
+## 2026-12-10: 動的OGP試験（PR Previewのみ）
+
+- CLEAR結果の盤面・時間を固有URLに含め、Workerが1200×630 PNGとOGP HTMLを返す試験実装。R2の構成・権限を変えず、任意画像アップロードなし・DB保存なしで先に検証する。既存の画像共有を維持し、プレビューでのみX投稿導線を追加。
+- 仕様・確認URL・本番移行条件は [動的OGP試験](docs/dynamic-ogp-preview-2026-12-10.md)。本番未実装/未公開、X実機・CPU消費未確認。2026-12-11の所有者指示によりタイム等はゲームと同じVT323の字形へ変更し、最外周枠を削除。盤面内数字は可視性重視の描画を維持。
+
 ## 2026-12-10: SNS共有・集客の現在地（記録同期）
 
 - 2026-10-23に結果画面の「結果をシェア」1ボタンを公開（[#53](https://github.com/hanagemaru/multicolor-sweeper/pull/53)）。PNG・簡潔な結果文・リンクを端末標準共有へ渡す。ハッシュタグ、挑戦文、X専用ボタンは現行仕様に含めない。

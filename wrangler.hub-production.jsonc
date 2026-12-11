@@ -22,6 +22,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "vars": { "GAMEPLAY_ANALYTICS_MODE": "production" },
+  "vars": { "GAMEPLAY_ANALYTICS_MODE": "production", "DYNAMIC_OGP_MODE": "production" },
   "observability": { "enabled": true }
 }

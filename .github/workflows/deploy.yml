@@ -18,14 +18,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit
-      - run: npm run build
+      - name: Build canonical hub-hosted Sweeper
+        run: |
+          npm run build
+          node scripts/verify-hub-preview.mjs
         env:
-          # Cloudflare Web Analytics のサイトトークン。未設定ならビーコンは出力されない。
+          SWEEPER_BASE: /games/multicolor-sweeper/play/
           VITE_GAMEPLAY_ANALYTICS_MODE: "production"
           VITE_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
-          # New Sweeper and shared rankings were verified before enabling this notice.
-          # Set SWEEPER_HUB_PLAY_URL to "disabled" to hide the link on rollback.
-          VITE_LEGACY_NEW_SITE_URL: ${{ vars.SWEEPER_HUB_PLAY_URL || 'https://hanage.app/games/multicolor-sweeper/play/' }}
       - name: Verify published gameplay analytics disclosure
         run: |
           node --input-type=module <<'NODE'
@@ -44,6 +44,25 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NO_COLOR: "1"
+      - name: Deploy canonical hub Worker before legacy X links point to it
+        run: npx --yes wrangler@4.148.0 deploy --config wrangler.hub-production.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NO_COLOR: "1"
+      - name: Verify canonical live OGP before releasing legacy game
+        run: node scripts/verify-dynamic-ogp-preview.mjs
+        env:
+          OGP_BASE_URL: https://hanage.app/games/multicolor-sweeper/play/
+          OGP_PLAY_URL: https://hanage.app/games/multicolor-sweeper/play/
+      - run: npm run build
+        env:
+          # Cloudflare Web Analytics のサイトトークン。未設定ならビーコンは出力されない。
+          VITE_GAMEPLAY_ANALYTICS_MODE: "production"
+          VITE_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
+          # New Sweeper and shared rankings were verified before enabling this notice.
+          # Set SWEEPER_HUB_PLAY_URL to "disabled" to hide the link on rollback.
+          VITE_LEGACY_NEW_SITE_URL: ${{ vars.SWEEPER_HUB_PLAY_URL || 'https://hanage.app/games/multicolor-sweeper/play/' }}
       - name: Deploy to Cloudflare Workers
         shell: bash
         run: |
@@ -62,6 +81,11 @@ jobs:
           console.log('Production ranking API health passed');
           NODE
 
+      - name: Verify legacy live OGP endpoints and canonical destination
+        run: node scripts/verify-dynamic-ogp-preview.mjs
+        env:
+          OGP_BASE_URL: https://mcsweeper.hanage.app/
+          OGP_PLAY_URL: https://hanage.app/games/multicolor-sweeper/play/
       - name: Install browser for actual old/new Sweeper navigation check
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
