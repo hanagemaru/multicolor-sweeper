@@ -150,29 +150,37 @@ function persistRecord(key: string, record: LocalRecord): void {
   window.localStorage.setItem(key, JSON.stringify(record));
 }
 
-export default function App(): React.JSX.Element {
-  useEffect(() => { trackGameplay('visit'); }, []);
-  const [language, setLanguage] = useState<Language>(() => readInitialLanguage());
+// Only the lazy, build-gated result fixture supplies this initial state.
+interface ResultFixture {
+  board: Board;
+  mineCount: MineCount;
+  language: Language;
+  elapsedMs: number;
+  bestTimeMs: number;
+}
+export default function App({ previewResult }: { previewResult?: ResultFixture } = {}): React.JSX.Element {
+  useEffect(() => { if (!previewResult) trackGameplay('visit'); }, []);
+  const [language, setLanguage] = useState<Language>(() => previewResult?.language ?? readInitialLanguage());
   const hubBase = "/games/multicolor-sweeper/play/";
   const hubUrlPublished = "https://hanage.app" + hubBase;
   const isHubGame = import.meta.env.BASE_URL === hubBase;
   const onHubOrigin = window.location.origin === "https://hanage.app";
   const legacyNotice = window.location.origin === "https://mcsweeper.hanage.app" &&
     import.meta.env.VITE_LEGACY_NEW_SITE_URL === hubUrlPublished;
-  const [mineCount, setMineCount] = useState<MineCount>(20);
-  const [colorCount, setColorCount] = useState<ColorCount>(3);
-  const [phase, setPhase] = useState<Phase>("settings");
-  const [board, setBoard] = useState<Board>(() => createEmptyBoard(3, 20));
+  const [mineCount, setMineCount] = useState<MineCount>(previewResult?.mineCount ?? 20);
+  const [colorCount, setColorCount] = useState<ColorCount>(previewResult?.board.colorCount ?? 3);
+  const [phase, setPhase] = useState<Phase>(previewResult ? "won" : "settings");
+  const [board, setBoard] = useState<Board>(() => previewResult?.board ?? createEmptyBoard(3, 20));
   const [baseSeed, setBaseSeed] = useState("");
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(previewResult?.elapsedMs ?? 0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const elapsedBeforeSegmentRef = useRef(0);
   const [paused, setPaused] = useState(false);
   const [showGenerating, setShowGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [resultOpen, setResultOpen] = useState(false);
+  const [resultOpen, setResultOpen] = useState(Boolean(previewResult));
   const [newBest, setNewBest] = useState(false);
-  const [bestRecords, setBestRecords] = useState<Partial<Record<MineCount, LocalRecord>>>({});
+  const [bestRecords, setBestRecords] = useState<Partial<Record<MineCount, LocalRecord>>>(() => previewResult ? { [previewResult.mineCount]: {timeMs: previewResult.bestTimeMs, colorCount: previewResult.board.colorCount} } : {});
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const [submittedRank, setSubmittedRank] = useState<number | null>(null);
   const [playerName, setPlayerName] = useState("");
@@ -225,6 +233,7 @@ export default function App(): React.JSX.Element {
     clientRef.current = client;
     audioRef.current = audio;
     try {
+      if (previewResult) throw new Error("Use temporary preview identity");
       identityRef.current = readOrCreatePlayerIdentity(window.localStorage);
     } catch {
       identityRef.current = readOrCreatePlayerIdentity({
@@ -270,7 +279,7 @@ export default function App(): React.JSX.Element {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    persistLanguage(language);
+    if (!previewResult) persistLanguage(language);
   }, [language]);
 
   const selectLanguage = (nextLanguage: Language): void => {
@@ -278,6 +287,7 @@ export default function App(): React.JSX.Element {
   };
 
   useEffect(() => {
+    if (previewResult) return;
     try {
       resetLegacyTestRecordsOnce(window.localStorage);
       setPlayerName(window.localStorage.getItem(PLAYER_NAME_STORAGE_KEY) ?? "");
@@ -367,6 +377,7 @@ export default function App(): React.JSX.Element {
   };
 
   const enterBoard = (nextMineCount: MineCount = mineCount, nextColorCount: ColorCount = colorCount): void => {
+    if (previewResult) { location.search = new URLSearchParams({lang: language}).toString(); return; }
     generationRequestRef.current += 1;
     submitRequestVersionRef.current += 1;
     cancelAutoRanking();
@@ -522,6 +533,7 @@ export default function App(): React.JSX.Element {
   };
 
   const resetToSettings = (): void => {
+    if (previewResult) { location.search = new URLSearchParams({lang: language}).toString(); return; }
     generationRequestRef.current += 1;
     submitRequestVersionRef.current += 1;
     cancelAutoRanking();
@@ -563,6 +575,7 @@ export default function App(): React.JSX.Element {
   };
 
   const openNameEditor = (purpose: NamePurpose): void => {
+    if (previewResult) return;
     setNamePurpose(purpose);
     setNameDraft(playerName);
     setNameError(false);
@@ -616,7 +629,7 @@ export default function App(): React.JSX.Element {
   }, [rankingOpen, rankingMineCount]);
 
   const submitScore = async (name: string = playerName): Promise<void> => {
-    if (resultPhase !== "won" || !canSubmitResult(newBest) || submitState === "sending") return;
+    if (previewResult || resultPhase !== "won" || !canSubmitResult(newBest) || submitState === "sending") return;
     const trimmed = name.trim();
     if (!trimmed) {
       openNameEditor("submit");
@@ -768,7 +781,7 @@ export default function App(): React.JSX.Element {
           <div className="settings-list">
             <div className="player-setting settings-player">
               <span><small>{copy.player}</small>{mixedUiText(playerName || copy.notSet)}</span>
-              <button type="button" onClick={() => openNameEditor("profile")}>{buttonUiText(playerName ? copy.changeName : copy.setName)}</button>
+              <button type="button" disabled={Boolean(previewResult)} onClick={() => openNameEditor("profile")}>{buttonUiText(playerName ? copy.changeName : copy.setName)}</button>
             </div>
             <a className="settings-link" href={hubUrl(language, HUB_PRIVACY_PATH)} target="_blank" rel="noopener noreferrer">
               <span>{buttonUiText(copy.privacyPolicy)}</span>
@@ -845,7 +858,7 @@ export default function App(): React.JSX.Element {
           <div className="player-card">
             <span><small>{copy.player}</small>{mixedUiText(playerName || copy.notSet)}</span>
             <span><small>{copy.yourRank}</small>{yourRank === null ? "--" : `#${yourRank}`}</span>
-            <button type="button" onClick={() => openNameEditor("profile")}>{buttonUiText(playerName ? copy.changeName : copy.setName)}</button>
+            <button type="button" disabled={Boolean(previewResult)} onClick={() => openNameEditor("profile")}>{buttonUiText(playerName ? copy.changeName : copy.setName)}</button>
           </div>
 
           <div className="ranking-table-wrap">
