@@ -25,7 +25,13 @@ for(const [colors,mines,centiseconds] of [[3,20,8345],[4,25,9123]]){
   assert.ok(html.includes(page+'.png'));
   assert.ok(html.includes('og:image:width" content="1200"'));
   assert.ok(html.includes('og:image:height" content="630"'));
-  assert.ok(html.includes(playBase+'?lang=ja&amp;utm_source=share&amp;utm_medium=share'));
+  assert.ok(html.includes('<a id="play" href="'+playBase+'?lang=ja&amp;utm_source=share&amp;utm_medium=share"'));
+  assert.ok(html.includes('<script>location.replace(document.getElementById("play").href);</script>'));
+  assert.equal(response.headers.get('location'),null);
+  assert.ok(!html.includes('<img '),'No duplicate result image on landing page');
+  const browserResponse=await fetch(page,{headers:{'User-Agent':'Mozilla/5.0'},redirect:'manual'});
+  assert.equal(browserResponse.status,200);
+  assert.equal(await browserResponse.text(),html);
   const png=await fetch(page+'.png',{headers,redirect:'manual'});
   assert.equal(png.status,200);
   assert.equal(png.headers.get('content-type'),'image/png');

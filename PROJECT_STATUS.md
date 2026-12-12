@@ -1,5 +1,12 @@
 # Project Status
 
+## 2026-12-12: X投稿からスタート画面へ直接遷移
+
+- 所有者のiPhone実機でXの結果カードから従来の結果確認ページが開くことを確認。追加操作を減らすため、共有URLのHTMLは個別OGPメタタグを維持し、ブラウザでは固定のスクリプトでスタート画面へ自動遷移するよう変更。HTTP 200とPNGのURLは維持、UAによる出し分けなし、CSPは固定ハッシュで許可。JavaScript無効時のみ手動リンクが利用できる。
+- 新旧の共有URLは既存の正式ゲームURLへ遷移し、日英設定・既存の共有UTM（source=share, medium=share）を維持。既存投稿のURL、ゲーム本体、ランキング、OGP画像は変更しない。
+- 本番配信は新旧Workerに適用。CI/PreviewでOGPと実ブラウザ遷移を検証し、本番Deployでも両URL・両言語と共有流入ペイロードを確認（テスト送信を遮断しDBには保存しない）。Xで変更後のカード表示・アプリ内ブラウザ動作は実機再確認が必要。
+- 前回PR #62の本番デプロイは2026-12-11に新旧とも成功（[Actions](https://github.com/hanagemaru/multicolor-sweeper/actions/runs/48783265104)）。
+
 ## 2026-12-11: 動的OGPとX投稿の本番移行（PR #62）
 
 - 所有者が動的OGP・X専用ボタン・英語の単語間隔を承認し、本番実装とマージを許可。画像ファイル共有を廃止し、CLEAR結果の共有導線はXのみ。実際の結果データからVT323の1200×630 PNGをWorkerが生成。URLは新旧ゲームとも https://hanage.app/games/multicolor-sweeper/play/api/share/v1/… に統一し、通常プレイにUTM付きで誘導。ランキングやD1の仕様変更なし。

@@ -92,6 +92,8 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Verify old Sweeper announcement and new-tab opening in live browser
         run: node scripts/verify-live-legacy-notice.mjs
+      - name: Verify direct play on both production URLs
+        run: node scripts/verify-dynamic-ogp-direct-play.mjs
       - name: Verify production gameplay event persistence
         run: node scripts/verify-gameplay-live.mjs
         env:
