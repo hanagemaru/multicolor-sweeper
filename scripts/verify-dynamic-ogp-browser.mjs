@@ -54,15 +54,17 @@ try{
       await page.locator('.hud-action-result').click();
       await dialog.waitFor({state:'visible'});
       const card=await context.newPage();
+      const expected=new URL('/',base);
+      expected.search=new URLSearchParams({lang,utm_source:'share',utm_medium:'share'}).toString();
+      // Block analytics test writes; keep real page navigation and app rendering.
+      await card.route('**/api/gameplay-events',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
       await card.goto(cardUrl);
-      assert.equal(new URL(card.url()).pathname,new URL(cardUrl).pathname);
-      await card.locator('main img').waitFor({state:'visible'});
-      await card.waitForFunction(()=>document.querySelector('main img')?.naturalWidth===1200);
-      assert.equal(await card.locator('main img').evaluate(img=>img.naturalHeight),630);
-      assert.equal(await card.locator('meta[name="twitter:card"]').getAttribute('content'),'summary_large_image');
-      assert.equal(new URL(await card.locator('main a').getAttribute('href')).origin,new URL(base).origin);
-      await card.screenshot({path:'dynamic-ogp-'+lang+'-'+colors+'-card.png'});
-      console.log('Browser card OK:',cardUrl,'viewport',width,height);
+      await card.waitForURL(expected.href);
+      await card.locator('.start-button').waitFor({state:'visible'});
+      assert.equal(await card.locator('html').getAttribute('lang'),lang);
+      assert.equal(await card.locator('.result-dialog').count(),0);
+      await card.screenshot({path:'dynamic-ogp-'+lang+'-'+colors+'-start.png'});
+      console.log('Browser direct play OK:',cardUrl,'->',card.url(),'viewport',width,height);
     }finally{await context.close();}
   }
 }finally{await browser.close();}
