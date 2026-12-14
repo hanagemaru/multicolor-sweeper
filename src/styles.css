@@ -1302,3 +1302,78 @@ legend {
 }
 .dynamic-ogp-label { white-space: nowrap; }
 .dynamic-ogp-link:focus-visible { outline: 3px solid #fff2a8; outline-offset: 2px; }
+
+/* Share preview A/B experiment. Only these preview elements change layout. */
+.result-dialog:has(.share-card-preview) {
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.share-card-preview {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+.share-card-preview figcaption {
+  color: #d9dcf6;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.share-card-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  background: #15182b;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+}
+.share-card-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.share-card-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 8px;
+  background: #15182b;
+  color: #d9dcf6;
+  font-size: 14px;
+}
+.share-card-note {
+  margin: 0;
+  color: #b8c1df;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.share-confirm-dialog {
+  width: min(92vw, 360px);
+  max-height: calc(100dvh - 24px);
+  padding: 14px;
+  border: 3px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: #edf0ff;
+  box-shadow: 0 6px 0 #080910;
+  overflow-y: auto;
+}
+.share-confirm-dialog::backdrop { background: rgba(7,9,18,.88); }
+.share-confirm-content { display: grid; gap: 10px; text-align: center; }
+.share-confirm-content h2 { margin: 0; font-size: 26px; font-weight: 400; line-height: 1.1; }
+.share-confirm-content .secondary-button { min-height: var(--control-h-md); }
+.share-confirm-trigger { white-space: nowrap; }
+@media (max-height: 600px) {
+  .result-dialog:has(.share-card-preview) .share-card-image {
+    width: min(100%, 196px);
+    margin-inline: auto;
+  }
+  .result-dialog:has(.share-card-preview) { gap: 5px; }
+  .result-dialog:has(.share-card-preview) .result-actions { gap: 5px; }
+}
