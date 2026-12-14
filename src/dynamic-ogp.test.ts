@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { shareTime, sweeperShareData } from './result-sharing';
+import { formatTime } from './game/time-format';
 import { generateBoard } from './game/game-core';
 import { cardTime, decodeCard, encodeCard, HUB_PLAY, shareCardUrl, productionShareCardUrl, xIntent } from './dynamic-ogp';
 import { handleDynamicOgp } from './server/dynamic-ogp';
@@ -28,7 +30,7 @@ describe('bounded dynamic OGP payload',()=>{
       const output=decodeCard(token)!;
       expect(output.board.cells).toEqual(input.board.cells);
       expect(output.centiseconds).toBe(8345);
-      expect(cardTime(output.centiseconds)).toBe('1:23.45');
+      expect(cardTime(output.centiseconds)).toBe('83.45');
     });
   }
   it('rejects invalid dimensions, colors, times, unfinished board and extra data',()=>{
@@ -52,13 +54,26 @@ describe('bounded dynamic OGP payload',()=>{
     const page=shareCardUrl(origin,HUB_PLAY,token,'ja');
     expect(page).toBe(origin+HUB_PLAY+'api/share/v1/'+token+'/ja');
     expect(productionShareCardUrl(token,'ja')).toBe('https://hanage.app'+HUB_PLAY+'api/share/v1/'+token+'/ja');
-    const intent=new URL(xIntent('Multicolor Sweeper｜NORMAL・3色\nクリアタイム 1:23.45',page));
+    const intent=new URL(xIntent('Multicolor Sweeper｜NORMAL・3色\nクリアタイム 83.45秒',page));
     expect(intent.hostname).toBe('twitter.com');
     expect(intent.searchParams.get('url')).toBe(page);
-    expect(intent.searchParams.get('text')).toContain('1:23.45');
+    expect(intent.searchParams.get('text')).toContain('83.45');
   });
 });
 
+describe('consistent seconds formatting',()=>{
+  it('matches result display, encoded card time and both post languages across minute boundaries',()=>{
+    for(const ms of [10,9995,59999,60000,83450,1234560,86399990]){
+      const result={...makeResult(),timeMs:ms};
+      const expected=formatTime(ms);
+      expect(shareTime(ms)).toBe(expected);
+      expect(cardTime(decodeCard(encodeCard(result)!)!.centiseconds)).toBe(expected);
+      expect(sweeperShareData(result,'ja').text).toContain(expected+'秒');
+      expect(sweeperShareData(result,'en').text).toContain(expected+' s');
+      expect(expected).not.toContain(':');
+    }
+  });
+});
 describe('PNG and public HTTP',()=>{
   it('uses the game VT323 raster for the time and keeps outer margins frameless',()=>{
     const result=decodeCard(encodeCard(makeResult())!)!;
@@ -66,9 +81,15 @@ describe('PNG and public HTTP',()=>{
     const pixel=(x:number,y:number)=>raw[y*(WIDTH+1)+1+x];
     for(let y=0;y<HEIGHT;y++)for(const x of [16,17,1182,1183])expect(pixel(x,y)).toBe(0);
     for(const y of [16,17,612,613])for(let x=0;x<WIDTH;x++)expect(pixel(x,y)).toBe(0);
-    for(const [x,y,w,h] of VT323_ATLAS[180].glyphs['1']){
+    for(const [x,y,w,h] of VT323_ATLAS[180].glyphs['8']){
       expect(pixel(48+x,226+y)).toBe(2);
       expect(pixel(48+x+w-1,226+y+h-1)).toBe(2);
+    }
+    const timeText='83.45';
+    const atlas=VT323_ATLAS[180];
+    for(const [i,ch] of [...timeText].entries()) for(const [x,y,w,h] of atlas.glyphs[ch]){
+      expect(pixel(48+i*atlas.advance+x,226+y)).toBe(2);
+      expect(pixel(48+i*atlas.advance+x+w-1,226+y+h-1)).toBe(2);
     }
     // Longest supported timer must still be drawn, without touching the board.
     const max=decodeCard(encodeCard({...makeResult(),timeMs:86_399_990})!)!;
@@ -129,7 +150,8 @@ describe('PNG and public HTTP',()=>{
     const html=await response.text();
     expect(html).toContain('summary_large_image');
     expect(html).toContain(url+'.png');
-    expect(html).toContain('1:23.45');
+    expect(html).toContain('83.45秒');
+    expect(html).not.toContain('1:23.45');
     expect(html).toContain('utm_source=share&amp;utm_medium=share');
     expect(html).toContain('<a id="play" href="https://preview.example/?lang=ja&amp;utm_source=share&amp;utm_medium=share">');
     expect(html).toContain('<script>location.replace(document.getElementById("play").href);</script>');
