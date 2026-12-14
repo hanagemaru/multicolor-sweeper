@@ -22,6 +22,7 @@ for(const [colors,mines,centiseconds] of [[3,20,8345],[4,25,9123]]){
   assert.match(response.headers.get('content-type')??'',/text\/html/);
   const html=await response.text();
   assert.ok(html.includes('summary_large_image'));
+  assert.ok(html.includes((centiseconds/100).toFixed(2)+'秒'));
   assert.ok(html.includes(page+'.png'));
   assert.ok(html.includes('og:image:width" content="1200"'));
   assert.ok(html.includes('og:image:height" content="630"'));
