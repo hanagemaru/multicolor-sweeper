@@ -53,6 +53,7 @@ try{
     assert.ok(await result.isVisible());
     // Image failure must not block the X action or dismissal.
     await page.route('**/api/share/v1/*.png',route=>route.abort());
+    await page.reload();
     await trigger.click();
     await popup.locator('.share-card-status').filter({hasText:lang==='ja'?'画像を確認できませんでした':'Image unavailable'}).waitFor();
     assert.ok(await popup.locator('.dynamic-ogp-link').isVisible());
