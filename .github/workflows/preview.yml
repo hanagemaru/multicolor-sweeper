@@ -63,8 +63,7 @@ jobs:
             echo
             echo "[Result sharing preview]($preview_url/?resultPreview=1&lang=ja)"
             echo "[Four-color result preview]($preview_url/?resultPreview=1&lang=en&colors=4)"
-            echo "[A: Inline preview]($preview_url/?resultPreview=1&lang=ja&sharePreview=inline)"
-            echo "[B: Confirmation preview]($preview_url/?resultPreview=1&lang=ja&sharePreview=confirm)"
+            echo "[Selected confirmation preview]($preview_url/?resultPreview=1&lang=ja)"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -134,7 +133,7 @@ jobs:
         run: node scripts/verify-dynamic-ogp-browser.mjs
         env:
           PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
-      - name: Verify both share preview layouts
+      - name: Verify selected share confirmation layout
         run: node scripts/verify-share-card-confirmation.mjs
         env:
           PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
