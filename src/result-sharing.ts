@@ -1,19 +1,16 @@
+import { formatTime } from './game/time-format';
 import type { Board, ColorCount, MineCount } from './game/types';
 import { COLORS, DIFFICULTIES, GRID_SIZE, NEUTRAL_FLAG_HEX } from './game/rules';
 import type { Language } from './i18n';
 
 export interface SweeperResult { mineCount: MineCount; colorCount: ColorCount; timeMs: number; board: Board }
 
-export function shareTime(timeMs: number): string {
-  const [seconds, fraction] = (timeMs / 1000).toFixed(2).split('.');
-  const hundredths = Number(seconds) * 100 + Number(fraction);
-  return `${Math.floor(hundredths / 6000)}:${String(Math.floor(hundredths / 100) % 60).padStart(2, '0')}.${String(hundredths % 100).padStart(2, '0')}`;
-}
+export const shareTime = formatTime;
 
 export function sweeperShareData(result: SweeperResult, language: Language): { text: string; url: string } {
   const difficulty = DIFFICULTIES.find(item => item.mineCount === result.mineCount)!.label;
   const text = language === 'ja'
-    ? `Multicolor Sweeper｜${difficulty}・${result.colorCount}色\nクリアタイム ${shareTime(result.timeMs)}`
+    ? `Multicolor Sweeper｜${difficulty}・${result.colorCount}色\nクリアタイム ${shareTime(result.timeMs)}秒`
     : `Multicolor Sweeper | ${difficulty} · ${result.colorCount} colors\nClear time ${shareTime(result.timeMs)}`;
   const url = new URL('https://hanage.app/games/multicolor-sweeper/play/');
   url.search = new URLSearchParams({ lang: language, utm_source: 'share', utm_medium: 'share' }).toString();
