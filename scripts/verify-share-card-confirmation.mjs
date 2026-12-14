@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=process.env.PREVIEW_URL;
+assert.ok(base);
+const browser=await chromium.launch({headless:true});
+try{
+ for(const [lang,colors,width,height] of [['ja',3,320,480],['ja',3,390,844],['en',4,390,844]]){
+  for(const mode of ['inline','confirm']){
+   const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+   try{
+    const page=await context.newPage();
+    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    const url=new URL('/',base);
+    url.search=new URLSearchParams({resultPreview:'1',lang,colors:String(colors),review:colors===4?'1':'0',sharePreview:mode}).toString();
+    await page.goto(url.href);
+    const result=page.locator('.result-dialog-won');
+    await result.waitFor();
+    const popup=page.locator('.share-confirm-dialog');
+    const trigger=result.locator('.share-confirm-trigger');
+    if(mode==='confirm'){
+     assert.equal(await page.locator('.share-card-preview img').count(),0,'no eager image request in B');
+     await trigger.click();
+     await popup.waitFor({state:'visible'});
+     await page.keyboard.press('Escape');
+     await popup.waitFor({state:'hidden'});
+     assert.ok(await result.isVisible());
+     assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
+     await trigger.click();
+    }
+    const scope=mode==='inline'?result:popup;
+    const image=scope.locator('.share-card-preview img');
+    await image.waitFor();
+    await page.waitForFunction(()=>{const i=document.querySelector('.share-card-preview img');return i?.complete&&i.naturalWidth===1200&&i.naturalHeight===630;});
+    const link=scope.locator('.dynamic-ogp-link');
+    assert.equal(await link.innerText(),lang==='ja'?'Xでポスト':'POST ON X');
+    const intent=new URL(await link.getAttribute('href'));
+    assert.equal(intent.hostname,'twitter.com');
+    assert.ok(intent.searchParams.get('text').includes('1:23.45'));
+    assert.equal(await image.getAttribute('src'),intent.searchParams.get('url')+'.png');
+    const bounds=await scope.boundingBox();
+    assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=height+1,'dialog fits viewport');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
+    await page.screenshot({path:'dynamic-ogp-share-'+mode+'-'+lang+'-'+width+'.png'});
+    // Intercept the actual composer navigation; never publish a post.
+    await context.route('https://twitter.com/intent/tweet?**',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>Intent QA</title>'}));
+    const [composer]=await Promise.all([context.waitForEvent('page'),link.click()]);
+    await composer.waitForURL(intent.href);
+    await composer.close();
+    if(mode==='confirm')await popup.waitFor({state:'hidden'});
+    assert.ok(await result.isVisible());
+    assert.deepEqual(errors,[]);
+    console.log('SHARE_PREVIEW_PASS',mode,lang,width,height,'exact card',intent.searchParams.get('url')+'.png');
+   }finally{await context.close();}
+  }
+ }
+}finally{await browser.close();}
