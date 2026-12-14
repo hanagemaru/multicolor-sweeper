@@ -6,13 +6,6 @@ import type { Language } from '../i18n';
 import { buttonUiText } from '../button-typography';
 
 type Props = SweeperResult & { language: Language };
-export type SharePreviewMode = 'inline' | 'confirm' | 'off';
-export function sharePreviewMode(): SharePreviewMode {
-  if (import.meta.env.VITE_DYNAMIC_OGP_PREVIEW !== 'true') return 'off';
-  const mode = new URLSearchParams(location.search).get('sharePreview');
-  return mode === 'inline' || mode === 'confirm' ? mode : 'off';
-}
-
 function XLabel({language}: {language: Language}) {
   return <span className="dynamic-ogp-label">{language === 'ja' ? buttonUiText('Xでポスト') : <span className="button-script-run button-latin-run">POST ON X</span>}</span>;
 }
@@ -46,12 +39,11 @@ function ConfirmShare({src, language, intent}: {src: string; language: Language;
     <button ref={trigger} className="secondary-button share-confirm-trigger" type="button" onClick={() => {setOpened(true); dialog.current?.showModal();}}>
       <XLabel language={language} />
     </button>
-    {createPortal(<dialog ref={dialog} className="share-confirm-dialog" aria-labelledby="share-confirm-title"
+    {createPortal(<dialog ref={dialog} className="share-confirm-dialog" aria-label={language === 'ja' ? '投稿画像プレビュー' : 'Post image preview'}
       onCancel={event => {event.preventDefault(); close();}}
       onKeyDown={event => event.stopPropagation()}
       onClick={event => {if(event.target === event.currentTarget) close();}}>
       <div className="share-confirm-content">
-        <h2 id="share-confirm-title">{language === 'ja' ? 'Xへの投稿' : 'POST TO X'}</h2>
         {opened && <CardPreview key={src} src={src} language={language}/>}
         <a className="secondary-button dynamic-ogp-link" href={intent} target="_blank" rel="noopener noreferrer" onClick={close}>
           <XLabel language={language}/>
@@ -70,10 +62,8 @@ export function ResultShareButton({ mineCount, colorCount, timeMs, board, langua
     ? shareCardUrl(location.origin, import.meta.env.BASE_URL, token, language)
     : productionShareCardUrl(token, language)) : share.url;
   const intent = xIntent(share.text, url);
-  const mode = token ? sharePreviewMode() : 'off';
-  if (mode === 'confirm') return <ConfirmShare src={url+'.png'} language={language} intent={intent}/>;
+  if (token) return <ConfirmShare src={url+'.png'} language={language} intent={intent}/>;
   return <>
-    {mode === 'inline' && <CardPreview key={url} src={url+'.png'} language={language}/>}
     <a className="secondary-button dynamic-ogp-link" href={intent} target="_blank" rel="noopener noreferrer">
       <XLabel language={language}/>
     </a>
