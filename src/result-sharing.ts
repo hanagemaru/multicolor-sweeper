@@ -11,7 +11,7 @@ export function sweeperShareData(result: SweeperResult, language: Language): { t
   const difficulty = DIFFICULTIES.find(item => item.mineCount === result.mineCount)!.label;
   const text = language === 'ja'
     ? `Multicolor Sweeper｜${difficulty}・${result.colorCount}色\nクリアタイム ${shareTime(result.timeMs)}秒`
-    : `Multicolor Sweeper | ${difficulty} · ${result.colorCount} colors\nClear time ${shareTime(result.timeMs)}`;
+    : `Multicolor Sweeper | ${difficulty} · ${result.colorCount} colors\nClear time ${shareTime(result.timeMs)} s`;
   const url = new URL('https://hanage.app/games/multicolor-sweeper/play/');
   url.search = new URLSearchParams({ lang: language, utm_source: 'share', utm_medium: 'share' }).toString();
   return { text, url: url.toString() };
