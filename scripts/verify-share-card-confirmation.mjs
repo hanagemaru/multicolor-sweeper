@@ -52,10 +52,13 @@ try{
     await popup.waitFor({state:'hidden'});
     assert.ok(await result.isVisible());
     // Image failure must not block the X action or dismissal.
-    await page.route('**/api/share/v1/*.png',route=>route.abort());
+    // Match the exact card URL (token/lang.png, two path segments).
+    let failedImageRequests=0;
+    await page.route(intent.searchParams.get('url')+'.png',route=>{failedImageRequests++;return route.abort();});
     await page.reload();
     await trigger.click();
     await popup.locator('.share-card-status').filter({hasText:lang==='ja'?'画像を確認できませんでした':'Image unavailable'}).waitFor();
+    assert.equal(failedImageRequests,1,'failure injection must intercept the actual PNG');
     assert.ok(await popup.locator('.dynamic-ogp-link').isVisible());
     await page.keyboard.press('Escape');
     await popup.waitFor({state:'hidden'});
