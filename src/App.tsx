@@ -1,3 +1,4 @@
+import { formatTime } from './game/time-format';
 import { trackGameplay } from './gameplay-analytics';
 import { ResultShareButton } from "./components/ResultShareButton";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -97,10 +98,6 @@ function makeBaseSeed(): string {
 function makeSubmissionId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return `submission-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function formatTime(milliseconds: number): string {
-  return (milliseconds / 1000).toFixed(2).padStart(5, "0");
 }
 
 function mixedUiText(text: string): React.ReactNode {

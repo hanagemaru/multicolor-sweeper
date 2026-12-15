@@ -37,7 +37,7 @@ export async function handleDynamicOgp(request:Request, normalizedPath:string, m
   const ja=language==='ja';
   const condition=difficulty+(ja?'・'+result.colorCount+'色':' · '+result.colorCount+' colors');
   const title='Multicolor Sweeper | '+condition;
-  const description=(ja?'クリアタイム ':'Clear time ')+cardTime(result.centiseconds);
+  const description=(ja?'クリアタイム ':'Clear time ')+cardTime(result.centiseconds)+(ja?'秒':' s');
   const meta=(name:string,value:string)=>'<meta property="'+name+'" content="'+escapeHtml(value)+'">';
   const twitter=(name:string,value:string)=>'<meta name="twitter:'+name+'" content="'+escapeHtml(value)+'">';
   const html='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'

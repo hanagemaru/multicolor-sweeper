@@ -1,3 +1,4 @@
+import { formatTime } from './game/time-format';
 import { createEmptyBoard, recomputeAdjacentCounts } from './game/game-core';
 import { GRID_SIZE, isColorCount, isMineCount } from './game/rules';
 import type { Board, ColorCount, FlagColor, MineColor, MineCount } from './game/types';
@@ -66,7 +67,7 @@ export function decodeCard(token: string): CardResult | null {
 }
 
 export function cardTime(centiseconds: number): string {
-  return `${Math.floor(centiseconds / 6000)}:${String(Math.floor(centiseconds / 100) % 60).padStart(2, '0')}.${String(centiseconds % 100).padStart(2, '0')}`;
+  return formatTime(centiseconds * 10);
 }
 
 export function shareCardUrl(origin: string, base: string, token: string, language: 'ja' | 'en'): string {

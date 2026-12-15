@@ -77,7 +77,7 @@ export function drawCard(result: CardResult): Uint8Array<ArrayBuffer> {
   vtText(result.mineCount+' BOMBS',24,84,54,1);
   const time = cardTime(result.centiseconds);
   vtText(time,24,113,time.length<=7?180:time.length===8?160:time.length===9?148:134,2);
-  vtText('CLEAR TIME',24,184,54,1);
+  vtText('CLEAR TIME / SEC',24,184,54,1);
   for(let i=0;i<result.colorCount;i++) rect(24+i*32,216,22,22,6+i);
   vtText('HANAGE.APP',24,266,54,1);
   const {left,top,step}=BOARD_LAYOUT;
