@@ -59,7 +59,7 @@ try{
       await dialog.waitFor({state:'visible'});
       const card=await context.newPage();
       const expected=new URL('/',base);
-      expected.search=new URLSearchParams({lang,utm_source:'share',utm_medium:'share'}).toString();
+      expected.search=new URLSearchParams({lang,utm_source:'x',utm_medium:'share'}).toString();
       // Block analytics test writes; keep real page navigation and app rendering.
       await card.route('**/api/gameplay-events',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
       await card.goto(cardUrl);

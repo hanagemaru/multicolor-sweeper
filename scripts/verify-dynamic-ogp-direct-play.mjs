@@ -16,7 +16,7 @@ try{
       const page=await context.newPage();
       const card=new URL('api/share/v1/'+token+'/'+lang,origin);
       const expected=new URL(canonical);
-      expected.search=new URLSearchParams({lang,utm_source:'share',utm_medium:'share'}).toString();
+      expected.search=new URLSearchParams({lang,utm_source:'x',utm_medium:'share'}).toString();
       await context.route('**/api/gameplay-events',route=>route.fulfill({status:204,body:''}));
       const visit=page.waitForRequest(req=>req.method()==='POST'&&req.url().endsWith('/api/gameplay-events')&&req.postDataJSON()?.event==='visit');
       await page.goto(card.href);
@@ -25,7 +25,7 @@ try{
       assert.equal(await page.locator('html').getAttribute('lang'),lang);
       assert.equal(await page.locator('.result-dialog').count(),0);
       const payload=(await visit).postDataJSON();
-      assert.equal(payload.source,'share');
+      assert.equal(payload.source,'x_share');
       console.log('PASS: direct play, language and share attribution:',card.href,'->',page.url());
     }finally{await context.close();}
   }
@@ -34,7 +34,7 @@ try{
     const page=await context.newPage();
     await page.goto(new URL('api/share/v1/'+token+'/ja',origins[0]).href);
     const fallback=page.locator('#play');
-    assert.equal(await fallback.getAttribute('href'),canonical+'?lang=ja&utm_source=share&utm_medium=share');
+    assert.equal(await fallback.getAttribute('href'),canonical+'?lang=ja&utm_source=x&utm_medium=share');
     await fallback.waitFor({state:'visible'});
     console.log('PASS: manual fallback link available with JavaScript disabled');
   }finally{await context.close();}

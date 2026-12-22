@@ -22,7 +22,7 @@ describe('gameplay event receiver',()=>{
     expect(db.statements[2].values.slice(0,5)).toEqual([payload.session,'first_cell_open','share',20,4]);
   });
   it.each([
-    {...payload,playerId:'private'}, {...payload,source:'raw-url'}, {...payload,mineCount:19},
+    {...payload,visitor:'invalid'}, {...payload,playerId:'private'}, {...payload,source:'raw-url'}, {...payload,mineCount:19},
     {...payload,colorCount:5}, {...payload,event:'visit'}, {...payload,session:'player-name'},
   ])('rejects invalid or extra data',async(body)=>{
     const db=database();expect((await receiveGameplay(request(body),db,'preview')).status).toBe(400);expect(db.batch).not.toHaveBeenCalled();
@@ -47,6 +47,14 @@ describe('gameplay event receiver',()=>{
   });
   it.each(['Authorization','Cookie'])('does not accept ranking credentials: %s',async(header)=>{
     expect((await receiveGameplay(request(payload,{[header]:'secret'}),database(),'preview')).status).toBe(400);
+  });
+  it('records pseudonymous daily play separately from legacy sessions',async()=>{
+    const db=database();const visitor='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect((await receiveGameplay(request({...payload,visitor,source:'x_organic'}),db,'preview')).status).toBe(204);
+    expect(db.statements).toHaveLength(5);
+    expect(db.statements[4].values[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(db.statements[4].values[0]).not.toBe(visitor);
+    expect(db.statements[4].values[2]).toBe(1);
   });
   it('bounds the actual body stream',async()=>{
     expect((await receiveGameplay(request('x'.repeat(1100)),database(),'preview')).status).toBe(413);
