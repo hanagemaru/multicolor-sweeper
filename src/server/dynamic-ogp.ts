@@ -32,7 +32,7 @@ export async function handleDynamicOgp(request:Request, normalizedPath:string, m
   const page=new URL(base.slice(0,-1)+SHARE_PATH+m[1]+'/'+language,url.origin);
   const image=page.toString()+'.png';
   const play=mode==='production' ? new URL(HUB_PLAY,'https://hanage.app') : new URL(base,url.origin);
-  play.search=new URLSearchParams({lang:language,utm_source:'share',utm_medium:'share'}).toString();
+  play.search=new URLSearchParams({lang:language,utm_source:'x',utm_medium:'share'}).toString();
   const difficulty=DIFFICULTIES.find(d=>d.mineCount===result.mineCount)!.label;
   const ja=language==='ja';
   const condition=difficulty+(ja?'・'+result.colorCount+'色':' · '+result.colorCount+' colors');

@@ -140,10 +140,10 @@ describe('PNG and public HTTP',()=>{
     expect(production.status).toBe(200);
     const productionHtml=await production.text();
     expect(productionHtml).toContain(productionPage+'.png');
-    expect(productionHtml).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=share&amp;utm_medium=share');
+    expect(productionHtml).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=x&amp;utm_medium=share');
     const legacy=await handleDynamicOgp(new Request('https://mcsweeper.hanage.app'+path),path,'production');
     expect(legacy.status).toBe(200);
-    expect(await legacy.text()).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=share&amp;utm_medium=share');
+    expect(await legacy.text()).toContain('https://hanage.app'+HUB_PLAY+'?lang=ja&amp;utm_source=x&amp;utm_medium=share');
     const response=await handleDynamicOgp(req,path,'preview');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
@@ -152,8 +152,8 @@ describe('PNG and public HTTP',()=>{
     expect(html).toContain(url+'.png');
     expect(html).toContain('83.45秒');
     expect(html).not.toContain('1:23.45');
-    expect(html).toContain('utm_source=share&amp;utm_medium=share');
-    expect(html).toContain('<a id="play" href="https://preview.example/?lang=ja&amp;utm_source=share&amp;utm_medium=share">');
+    expect(html).toContain('utm_source=x&amp;utm_medium=share');
+    expect(html).toContain('<a id="play" href="https://preview.example/?lang=ja&amp;utm_source=x&amp;utm_medium=share">');
     expect(html).toContain('<script>location.replace(document.getElementById("play").href);</script>');
     expect(response.headers.get('content-security-policy')).toContain("script-src 'sha256-SX/sKNpKxbsQ25fsXsSFb+mbRNEDpX4r+79YNh7hoOs='");
     expect(html).not.toContain('<img ');
@@ -162,7 +162,7 @@ describe('PNG and public HTTP',()=>{
     expect(await browserResponse.text()).toBe(html);
     const enPath=path.replace(/\/ja$/,'/en');
     const en=await handleDynamicOgp(new Request('https://preview.example'+enPath),enPath,'preview');
-    expect(await en.text()).toContain('lang=en&amp;utm_source=share&amp;utm_medium=share');
+    expect(await en.text()).toContain('lang=en&amp;utm_source=x&amp;utm_medium=share');
     const image=await handleDynamicOgp(new Request(url+'.png'),path+'.png','preview');
     expect(image.headers.get('content-type')).toBe('image/png');
     expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(1000);

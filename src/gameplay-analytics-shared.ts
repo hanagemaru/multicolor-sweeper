@@ -1,8 +1,9 @@
 /** Fixed categories only: no raw URLs, referrers, UTM values or ranking identities. */
-export const SOURCES = ['x_ads', 'x_share', 'x_other', 'share', 'hub', 'search', 'other', 'direct'] as const;
+export const SOURCES = ['x_ads', 'x_organic', 'x_share', 'x_other', 'share', 'hub', 'search', 'other', 'direct'] as const;
 export type Source = typeof SOURCES[number];
 export interface GameplayPayload {
   session: string;
+  visitor?: string; // Optional game-scoped random browser ID; never a ranking identity.
   source: Source;
   event: 'visit' | 'first_cell_open';
   mineCount: 0 | 15 | 20 | 25;
@@ -18,6 +19,7 @@ export function acquisitionSource(search: string, referrer: string): Source {
   if (source === 'share' && medium === 'share') return 'share';
   if (source === 'x' || source === 'twitter') {
     if (medium === 'cpc' || medium === 'paid_social') return 'x_ads';
+    if (['organic_social','social','organic'].includes(medium ?? '')) return 'x_organic';
     return medium === 'share' ? 'x_share' : 'x_other';
   }
   let host = '';

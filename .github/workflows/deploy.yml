@@ -38,6 +38,17 @@ jobs:
           }
           console.log('Japanese and English Sweeper analytics disclosure verified.');
           NODE
+      - name: Verify published browser analytics disclosure
+        run: |
+          node --input-type=module <<'NODE'
+          for (const [path, marker] of [
+            ['/privacy/', '匿名ブラウザID'],
+            ['/en/privacy/', 'anonymous browser ID'],
+          ]) {
+            const response = await fetch(`https://hanage.app${path}`, { cache: 'no-store' });
+            if (!response.ok || !(await response.text()).includes(marker)) throw new Error(`Analytics disclosure not published: ${path}`);
+          }
+          NODE
       - name: Apply production D1 migrations
         run: npx wrangler d1 migrations apply multicolor-sweeper-ranking --remote
         env:
