@@ -1103,6 +1103,7 @@ legend {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--option-gap);
 }
+.ranking-color-tabs button { min-height: 32px; font-size: var(--button-font-subtitle); }
 .player-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(72px, 0.7fr) auto; }
 .player-card span { font-size: 19px; }
 .ranking-table-wrap {
