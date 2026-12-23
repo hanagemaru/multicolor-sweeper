@@ -189,6 +189,7 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
   const [rankingOpen, setRankingOpen] = useState(false);
   const [rankingOrigin, setRankingOrigin] = useState<RankingOrigin>("settings");
   const [rankingMineCount, setRankingMineCount] = useState<MineCount>(20);
+  const [rankingColorCount, setRankingColorCount] = useState<ColorCount | null>(null);
   const [rankingEntries, setRankingEntries] = useState<RankingEntry[]>([]);
   const [yourRank, setYourRank] = useState<number | null>(null);
   const [rankingLoading, setRankingLoading] = useState(false);
@@ -591,14 +592,15 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
     return true;
   };
 
-  const loadRanking = async (count: MineCount): Promise<void> => {
+  const loadRanking = async (count: MineCount, colors: ColorCount | null): Promise<void> => {
     const identity = identityRef.current;
     if (!identity) return;
     const requestVersion = ++rankingRequestVersionRef.current;
     setRankingLoading(true);
     setRankingError(false);
+    setYourRank(null);
     try {
-      const response = await fetchRanking(identity, count);
+      const response = await fetchRanking(identity, count, colors);
       if (rankingRequestVersionRef.current !== requestVersion) return;
       setRankingEntries(response.entries.map((entry) => ({
         rank: entry.rank,
@@ -622,8 +624,8 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
 
   useEffect(() => {
     if (!rankingOpen) return;
-    void loadRanking(rankingMineCount);
-  }, [rankingOpen, rankingMineCount]);
+    void loadRanking(rankingMineCount, rankingColorCount);
+  }, [rankingOpen, rankingMineCount, rankingColorCount]);
 
   const submitScore = async (name: string = playerName): Promise<void> => {
     if (previewResult || resultPhase !== "won" || !canSubmitResult(newBest) || submitState === "sending") return;
@@ -671,6 +673,7 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
           rankingRedirectTimerRef.current = null;
           if (!allowAutoRankingRef.current) return;
           setRankingOrigin("result");
+          setRankingColorCount(null);
           setRankingMineCount(mineCount);
           setRankingOpen(true);
         }, AUTO_RANKING_DELAY_MS);
@@ -701,7 +704,7 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
       await updateOnlinePlayerName(identity, trimmed);
       savePlayerNameLocally(trimmed);
       setNameEditorOpen(false);
-      if (rankingOpen) void loadRanking(rankingMineCount);
+      if (rankingOpen) void loadRanking(rankingMineCount, rankingColorCount);
     } catch {
       setNameError(true);
     } finally {
@@ -712,6 +715,7 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
   const openRanking = (origin: RankingOrigin): void => {
     cancelAutoRanking();
     setRankingOrigin(origin);
+    setRankingColorCount(null);
     setRankingMineCount(mineCount);
     setRankingOpen(true);
   };
@@ -852,6 +856,15 @@ export default function App({ previewResult }: { previewResult?: ResultFixture }
             ))}
           </div>
 
+          <div className="ranking-tabs ranking-color-tabs" role="group" aria-label={copy.rankingColors}>
+            {([null, 3, 4] as const).map((colors) => (
+              <button key={colors ?? "all"} type="button" aria-pressed={rankingColorCount === colors}
+                className={rankingColorCount === colors ? "selected" : ""}
+                onClick={() => setRankingColorCount(colors)}>
+                {buttonUiText(colors === null ? copy.rankingAll : `${colors} ${copy.rankingColorUnit}`)}
+              </button>
+            ))}
+          </div>
           <div className="player-card">
             <span><small>{copy.player}</small>{mixedUiText(playerName || copy.notSet)}</span>
             <span><small>{copy.yourRank}</small>{yourRank === null ? "--" : `#${yourRank}`}</span>
