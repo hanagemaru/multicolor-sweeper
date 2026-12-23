@@ -1,4 +1,4 @@
-import type { MineCount } from "./game/types";
+import type { ColorCount, MineCount } from "./game/types";
 import {
   PLAYER_NAME_MAX_LENGTH,
   type PlayerIdentity,
@@ -63,8 +63,10 @@ async function readJson<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function fetchRanking(identity: PlayerIdentity, mineCount: MineCount): Promise<RankingResponse> {
-  const response = await fetch(`${import.meta.env.BASE_URL}api/rankings?mineCount=${mineCount}&limit=10`, {
+export async function fetchRanking(identity: PlayerIdentity, mineCount: MineCount, colorCount: ColorCount | null = null): Promise<RankingResponse> {
+  const params = new URLSearchParams({ mineCount: String(mineCount), limit: "10" });
+  if (colorCount !== null) params.set("colorCount", String(colorCount));
+  const response = await fetch(`${import.meta.env.BASE_URL}api/rankings?${params}`, {
     method: "GET",
     headers: authHeaders(identity),
     cache: "no-store"
