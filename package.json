@@ -7,7 +7,7 @@
     "ogp:font": "node scripts/generate-ogp-font.mjs",
     "postinstall": "npm run ogp:font",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node scripts/ogp-version.mjs dist public/ogp.png=https://hanage.app/games/multicolor-sweeper/play/ogp.png -- vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
