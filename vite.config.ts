@@ -5,6 +5,9 @@ import { defineConfig } from "vitest/config";
 // This project deliberately omits @types/node; Vite config runs in Node.
 declare const process: { env: Record<string, string | undefined> };
 
+const fixedOgp = "https://hanage.app/games/multicolor-sweeper/play/ogp.png";
+const versionedOgp = (JSON.parse(process.env.HANAGE_FIXED_OGP_MAP || "{}") as Record<string, string>)[fixedOgp] || fixedOgp;
+
 // Legacy PWA remains rooted at "/". Only the *separate* hub Worker is
 // built under /games/multicolor-sweeper/play/. Never change the old scope.
 const hubBase = "/games/multicolor-sweeper/play/";
@@ -18,6 +21,7 @@ export default defineConfig({
     {
       name: "sweeper-canonical",
       transformIndexHtml(html) {
+        html = html.split(fixedOgp).join(versionedOgp);
         // Do not canonicalize the still-live old subdomain until the new
         // hub game has actually shipped and its notice flag is enabled.
         const published = process.env.VITE_LEGACY_NEW_SITE_URL === hubCanonical;
