@@ -1,7 +1,7 @@
 import { handleDynamicOgp } from './dynamic-ogp';
 import { SHARE_PATH } from '../dynamic-ogp';
 import { receiveGameplay } from './gameplay-analytics';
-import { isMineCount } from "../game/rules";
+import { isColorCount, isMineCount } from "../game/rules";
 import type { ColorCount, MineCount } from "../game/types";
 import {
   RANKING_PAGE_LIMIT,
@@ -160,16 +160,16 @@ async function allowWrite(
   return consumeRateLimit(db, `player:${auth.playerId}`, playerLimit, 60);
 }
 
-async function rankForPlayer(db: D1Database, mineCount: MineCount, playerId: string): Promise<number | null> {
+async function rankForPlayer(db: D1Database, mineCount: MineCount, playerId: string, colorCount: ColorCount | null = null): Promise<number | null> {
   const row = await db.prepare(
     `WITH ranked AS (
        SELECT player_id,
               ROW_NUMBER() OVER (ORDER BY time_ms ASC, updated_at ASC, player_id ASC) AS rank
        FROM records
-       WHERE mine_count = ? AND verification_status = 'verified'
+       WHERE mine_count = ? AND verification_status = 'verified' AND (? IS NULL OR color_count = ?)
      )
      SELECT rank FROM ranked WHERE player_id = ?`
-  ).bind(mineCount, playerId).first<{ rank: number }>();
+  ).bind(mineCount, colorCount, colorCount, playerId).first<{ rank: number }>();
   return row?.rank ?? null;
 }
 
@@ -189,6 +189,10 @@ async function handleRanking(request: Request, env: Env, url: URL): Promise<Resp
   const parsedMineCount = Number(url.searchParams.get("mineCount"));
   if (!isMineCount(parsedMineCount)) return error("Invalid mineCount");
   const mineCount = parsedMineCount;
+  const colorParam = url.searchParams.get("colorCount");
+  const parsedColor = colorParam === null ? null : Number(colorParam);
+  if (parsedColor !== null && !isColorCount(parsedColor)) return error("Invalid colorCount");
+  const colorCount = parsedColor as ColorCount | null;
   const requestedLimit = Number(url.searchParams.get("limit") ?? RANKING_PAGE_LIMIT);
   const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), RANKING_PAGE_LIMIT) : RANKING_PAGE_LIMIT;
 
@@ -206,23 +210,23 @@ async function handleRanking(request: Request, env: Env, url: URL): Promise<Resp
               ROW_NUMBER() OVER (ORDER BY r.time_ms ASC, r.updated_at ASC, r.player_id ASC) AS rank
        FROM records r
        JOIN players p ON p.player_id = r.player_id
-       WHERE r.mine_count = ? AND r.verification_status = 'verified'
+       WHERE r.mine_count = ? AND r.verification_status = 'verified' AND (? IS NULL OR r.color_count = ?)
      )
      SELECT player_id, display_name, mine_count, color_count, time_ms, rank
      FROM ranked
      ORDER BY rank ASC
      LIMIT ?`
-  ).bind(mineCount, limit).all<RankedRecordRow>();
+  ).bind(mineCount, colorCount, colorCount, limit).all<RankedRecordRow>();
 
   const entries: RankingEntryDto[] = (rows.results ?? []).map((row) => rankingEntry(row, auth?.playerId));
 
   let yourRank: number | null = null;
   let yourBest: RankingResponse["yourBest"] = null;
   if (auth) {
-    yourRank = await rankForPlayer(env.DB, mineCount, auth.playerId);
+    yourRank = await rankForPlayer(env.DB, mineCount, auth.playerId, colorCount);
     const own = await env.DB.prepare(
-      "SELECT time_ms, color_count FROM records WHERE player_id = ? AND mine_count = ? AND verification_status = 'verified'"
-    ).bind(auth.playerId, mineCount).first<{ time_ms: number; color_count: ColorCount }>();
+      "SELECT time_ms, color_count FROM records WHERE player_id = ? AND mine_count = ? AND verification_status = 'verified' AND (? IS NULL OR color_count = ?)"
+    ).bind(auth.playerId, mineCount, colorCount, colorCount).first<{ time_ms: number; color_count: ColorCount }>();
     if (own) yourBest = { timeMs: own.time_ms, colorCount: own.color_count };
 
     if (yourRank !== null) {
@@ -234,13 +238,13 @@ async function handleRanking(request: Request, env: Env, url: URL): Promise<Resp
                   ROW_NUMBER() OVER (ORDER BY r.time_ms ASC, r.updated_at ASC, r.player_id ASC) AS rank
            FROM records r
            JOIN players p ON p.player_id = r.player_id
-           WHERE r.mine_count = ? AND r.verification_status = 'verified'
+           WHERE r.mine_count = ? AND r.verification_status = 'verified' AND (? IS NULL OR r.color_count = ?)
          )
          SELECT player_id, display_name, mine_count, color_count, time_ms, rank
          FROM ranked
          WHERE rank BETWEEN ? AND ?
          ORDER BY rank ASC`
-      ).bind(mineCount, nearbyStart, nearbyEnd).all<RankedRecordRow>();
+      ).bind(mineCount, colorCount, colorCount, nearbyStart, nearbyEnd).all<RankedRecordRow>();
 
       const includedRanks = new Set(entries.map((entry) => entry.rank));
       for (const row of nearbyRows.results ?? []) {

@@ -93,6 +93,18 @@ try {
   assert(ownBody.yourRank === 2, "own rank is wrong");
   assert(ownBody.entries.some((entry) => entry.playerId === "p-self" && entry.isPlayer), "player row was not marked");
 
+  for (const [colorCount, expected] of [[3, [11000, 12000]], [4, [10000]]]) {
+    const result = await fetch(`${baseUrl}/api/rankings?mineCount=20&colorCount=${colorCount}&limit=1`, { headers: auth });
+    const body = await result.json();
+    assert(result.status === 200, "color ranking failed");
+    assert(body.entries.every((entry) => entry.colorCount === colorCount), "wrong color included");
+    assert(body.entries[0]?.timeMs === expected[0] && body.entries[0]?.rank === 1, "color-specific ranking order is wrong");
+    assert(body.yourRank === (colorCount === 3 ? 1 : null), "own color rank is wrong");
+    assert(colorCount === 3 ? body.yourBest?.colorCount === 3 : body.yourBest === null, "own color best is wrong");
+  }
+  const invalidColor = await fetch(`${baseUrl}/api/rankings?mineCount=20&colorCount=2`);
+  assert(invalidColor.status === 400, "invalid color filter was not rejected");
+
   const rename = await fetch(`${baseUrl}/api/player`, {
     method: "PUT",
     headers: { ...auth, "Content-Type": "application/json" },
